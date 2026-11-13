@@ -1,3 +1,65 @@
+# Kantong — panduan untuk agen coding (Claude Code / Codex)
+
+Baca dulu sebelum menulis kode:
+- `docs/PRD.md` — fitur, model data, rumus "aman dipakai hari ini".
+- `docs/DESIGN.md` — warna, tipografi, bentuk, gerak, dan daftar yang dilarang.
+- `mockup/index.html` — referensi visual dan interaksi yang sudah disetujui. Bila ragu, samakan dengan mockup.
+
+## Status (14 Nov 2026)
+Selesai: langkah 1–3, 6, 7 dari "Urutan pengerjaan", dengan data local-first (`lib/store.ts`,
+localStorage + `lib/seed.ts`). Belum: Supabase (4), onboarding (5), ekspor gambar Wrapped 9:16.
+Tombol "Tambah target/langganan", menu amplop, dan pilih periode masih tampilan saja.
+
+## Stack
+Next.js 16 (App Router, `cacheComponents` + `partialPrefetching`) + React 19 + TypeScript strict,
+Tailwind CSS v4 (token di `app/globals.css`), Motion 14, Lucide, Vitest 3. Package manager: pnpm dengan
+`nodeLinker: hoisted` (path pendek untuk batas 260 karakter Windows). Tidak memakai shadcn/ui: primitif
+ada di `components/ui/primitives.tsx`.
+
+Catatan Next 16: komponen klien yang membaca URL (`usePathname`, `useParams`, `useSearchParams`) harus
+dibungkus `<Suspense>` atau build gagal di route dinamis.
+
+Perintah: `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`.
+
+## Struktur yang diharapkan
+```
+app/(auth)/masuk               login magic link / Google
+app/(app)/layout.tsx           FloatingNav (4 tab + FAB catat), Toaster, sheet global
+app/(app)/beranda              angka aman hari ini, garis periode, tumpukan amplop, pengingat, hari ini
+app/(app)/amplop/[id]          detail amplop (layar dorong, nav disembunyikan)
+app/(app)/riwayat              ringkasan bulan, cari, filter amplop, daftar per hari
+app/(app)/target               segmented Tabungan / Langganan
+app/(app)/laporan              kartu Wrapped, komposisi, rincian, grafik harian
+app/(app)/wrapped/[bulan]      story layar penuh
+components/ui/                 AppBar, IconButton, Card, ListRow, CategoryTile, Chip, Segmented,
+                               Button (accent|ink|line|dashed), Badge, Sheet, MoneyDisplay
+components/amplop/             Envelope, EnvelopeStack, Rosette, MiniEnvelope
+components/catat/              QuickAddSheet, Keypad, MoveFundsSheet
+lib/money.ts                   format Rupiah, ringkas (rb/jt), hitung aman hari ini (dengan unit test)
+supabase/migrations/           skema + RLS
+```
+Setiap layar hanya boleh dirakit dari komponen di `components/ui` dan `components/amplop`.
+Jangan membuat varian baru per layar; tambahkan prop ke komponen yang ada.
+
+## Aturan
+1. Nominal selalu `bigint` rupiah / `number` integer. Jangan pakai float untuk uang.
+2. Format tampilan: `Rp42.500` (locale `id-ID`). Shortcut keypad: `10rb`, `15rb`, `25rb`.
+3. Semua copy UI dalam Bahasa Indonesia, sentence case, kata "kamu". Tombol menyebut hasilnya.
+4. Warna amplop hanya dari token pecahan Rupiah di DESIGN.md. Merah khusus aksi catat.
+   Font: Plus Jakarta Sans (next/font/google). Ikon: Lucide dengan `strokeWidth={1.7}`.
+5. Jangan menambahkan gradient dekoratif, glassmorphism, emoji ikon, label ALL CAPS, atau `→` di tombol.
+6. Setiap fitur: mobile-first (390px), dark mode, fokus keyboard terlihat, `prefers-reduced-motion`.
+7. `lib/money.ts` wajib punya test (Vitest) untuk rumus aman hari ini, termasuk kasus negatif dan hari terakhir.
+
+## Urutan pengerjaan
+1. Scaffold Next.js + Tailwind + token desain (terang & gelap) + Plus Jakarta Sans.
+2. Komponen `components/ui` + Envelope/EnvelopeStack + Rosette + FloatingNav, cocokkan dengan mockup.
+3. Beranda dengan data dummy + QuickAddSheet (alur catat 2 tap, undo 5 detik).
+4. Supabase: skema, RLS, auth, ganti data dummy.
+5. Onboarding (pemasukan, tanggal gajian, bagi amplop).
+6. Riwayat, pindah dana, langganan, target.
+7. Wrapped + ekspor gambar 9:16.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

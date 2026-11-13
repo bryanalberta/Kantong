@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kantong Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   TOKENS
+   ========================================================= */
+:root{
+  --board:#E9EBE7;
+  --bg:#F3F4F1; --surface:#FFFFFF; --surface-2:#EEF0EC; --ink:#0F1420; --ink-2:#565E6E; --ink-3:#8C93A1; --line:#E2E5E7;
+  --merah:#B3282F; --biru:#24508F; --hijau:#23654A; --ungu:#5B3F86; --cokelat:#85592F; --abu:#5D6571;
+  --nav:#0F1420; --nav-ink:#9AA2B1;
+  --on-ink:#FFFFFF;
+  --shadow-1:0 1px 2px rgba(15,20,32,.05);
+  --shadow-2:0 1px 2px rgba(15,20,32,.06), 0 12px 32px -14px rgba(15,20,32,.22);
+  --r-xl:28px; --r-lg:20px; --r-md:14px; --r-sm:10px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --board:#07090E;
+    --bg:#0D1018; --surface:#161B26; --surface-2:#1D2330; --ink:#EDEFF3; --ink-2:#A3AAB8; --ink-3:#6E7687; --line:#262D3B;
+    --merah:#C23B42; --biru:#3463A6; --hijau:#2B7655; --ungu:#6C509B; --cokelat:#946639; --abu:#687180;
+    --nav:#1C2230; --nav-ink:#8C94A4;
+    --shadow-1:none; --shadow-2:0 16px 40px -18px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --board:#07090E;
+  --bg:#0D1018; --surface:#161B26; --surface-2:#1D2330; --ink:#EDEFF3; --ink-2:#A3AAB8; --ink-3:#6E7687; --line:#262D3B;
+  --merah:#C23B42; --biru:#3463A6; --hijau:#2B7655; --ungu:#6C509B; --cokelat:#946639; --abu:#687180;
+  --nav:#1C2230; --nav-ink:#8C94A4;
+  --shadow-1:none; --shadow-2:0 16px 40px -18px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--board);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
+.tnum{font-feature-settings:"tnum"}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:18px;height:18px}
+.ic.xs{width:16px;height:16px}
+
+/* =========================================================
+   BOARD (style guide + device)
+   ========================================================= */
+.board{max-width:1160px;margin:0 auto;padding:56px 16px 80px;display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:64px;align-items:start}
+.guide{display:grid;gap:40px;max-width:560px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-mark{width:44px;height:44px;border-radius:13px;background:var(--merah);display:grid;place-items:center;color:#fff}
+.brand-mark .ic{width:24px;height:24px}
+.brand h1{font-size:30px;font-weight:800;letter-spacing:-.035em}
+.lede{font-size:17px;line-height:1.6;color:var(--ink-2);max-width:46ch;margin-top:16px}
+.g-h{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline}
+.g-h small{font-weight:500;color:var(--ink-3);font-size:13px}
+.type-row{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.type-aa{font-size:88px;font-weight:800;letter-spacing:-.05em;line-height:.8}
+.type-scale{display:grid;gap:6px;font-size:14px;color:var(--ink-2)}
+.type-scale b{color:var(--ink)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{border-radius:12px;height:76px;padding:10px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;font-weight:600;line-height:1.3}
+.sw small{opacity:.75;font-weight:500}
+.neutrals{display:flex;gap:8px;margin-top:8px}
+.neutrals span{flex:1;height:28px;border-radius:8px;border:1px solid var(--line)}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.icon-grid div{aspect-ratio:1;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump button,.theme button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600;color:var(--ink)}
+.jump button:hover,.theme button:hover{border-color:var(--ink-3)}
+.theme{display:flex;gap:8px}
+.theme button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.device{position:sticky;top:32px}
+.phone{width:412px;height:868px;border-radius:60px;padding:11px;background:#0A0D13;box-shadow:0 0 0 1px #2A303C inset, 0 40px 80px -40px rgba(15,20,32,.55)}
+.vp{position:relative;width:100%;height:100%;border-radius:49px;overflow:hidden;background:var(--bg);isolation:isolate}
+
+/* status bar */
+.status{position:absolute;top:0;left:0;right:0;height:52px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 34px;font-size:15px;font-weight:700;z-index:50;pointer-events:none;color:var(--ink);transition:color .3s;background:linear-gradient(var(--bg) 62%,transparent)}
+.story-open .status{background:none}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:118px;height:34px;border-radius:20px;background:#000;z-index:51}
+.status svg{height:12px;fill:currentColor}
+.status .r{display:flex;gap:6px;align-items:center}
+.story-open .status{color:#fff}
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+.screen{position:absolute;inset:0;overflow-y:auto;padding:62px 20px 132px;opacity:0;visibility:hidden;transition:opacity .22s var(--ease),visibility 0s .22s;scrollbar-width:none;background:var(--bg)}
+.screen::-webkit-scrollbar{display:none}
+.screen.on{opacity:1;visibility:visible;transition:opacity .22s var(--ease)}
+.screen.push{opacity:1;visibility:hidden;transform:translateX(100%);transition:transform .4s var(--ease),visibility 0s .4s;z-index:5;padding-bottom:40px}
+.screen.push.on{visibility:visible;transform:none;transition:transform .4s var(--ease)}
+
+/* app bar */
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:20px}
+.appbar h1{font-size:28px;font-weight:800;letter-spacing:-.035em}
+.appbar .center{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.icon-btn{width:42px;height:42px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;position:relative;flex:none;box-shadow:var(--shadow-1)}
+.icon-btn .dot{position:absolute;top:10px;right:11px;width:7px;height:7px;border-radius:50%;background:var(--merah);box-shadow:0 0 0 2px var(--surface)}
+
+/* greeting */
+.greet{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.greet-t{flex:1;line-height:1.3}
+.greet-t b{display:block;font-size:15.5px;font-weight:700}
+.greet-t small{font-size:13px;color:var(--ink-2);font-weight:500}
+
+/* money display */
+.money{display:flex;align-items:flex-start;font-weight:800;letter-spacing:-.045em;line-height:.92}
+.money .rp{font-size:.34em;letter-spacing:-.01em;margin:.2em .14em 0 0;font-weight:700}
+.money.neg{color:var(--merah)}
+
+/* hero */
+.hero .label{font-size:14px;color:var(--ink-2);font-weight:600}
+.hero .money{font-size:60px;margin-top:10px}
+.hero .hint{font-size:14px;color:var(--ink-2);line-height:1.5;margin-top:12px;max-width:34ch}
+.track{display:flex;gap:3px;margin-top:22px}
+.track i{flex:1;height:26px;border-radius:4px;background:var(--surface-2)}
+.track i.past{background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 5px)}
+.track i.today{background:var(--ink)}
+.track-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:8px;font-weight:500}
+.track-legend b{color:var(--ink);font-weight:700}
+
+/* section header */
+.sh{display:flex;justify-content:space-between;align-items:center;margin:34px 0 12px}
+.sh h2{font-size:17px;font-weight:700;letter-spacing:-.015em}
+.sh span{font-size:13px;color:var(--ink-2);font-weight:600}
+
+/* envelope */
+.env{--c:var(--merah);display:block;width:100%;text-align:left;position:relative;height:124px;border-radius:var(--r-lg);padding:14px 16px;color:#fff;
+  background:var(--rosette) no-repeat right -70px top -78px / 230px 230px, var(--wave) no-repeat left bottom / 100% 70px, var(--c);
+  transition:transform .3s var(--ease);box-shadow:0 -1px 0 rgba(255,255,255,.12) inset}
+.env::before{content:"";position:absolute;inset:5px;border-radius:16px;border:1px solid rgba(255,255,255,.16);pointer-events:none}
+.stack .env + .env{margin-top:-44px}
+.stack .env:hover{transform:translateY(-4px)}
+.env-row{display:flex;align-items:center;gap:12px;position:relative}
+.env-tile{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.env-tile .ic{width:19px;height:19px}
+.env-name{flex:1;min-width:0;line-height:1.25}
+.env-name b{display:block;font-size:15px;font-weight:700}
+.env-name small,.env-amt small{font-size:12px;opacity:.78;font-weight:500}
+.env-amt{text-align:right;line-height:1.25}
+.env-amt b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em}
+.env-bar{display:block;position:relative;height:3px;border-radius:2px;background:rgba(255,255,255,.24);margin-top:11px;overflow:hidden}
+.env-bar i{position:absolute;inset:0 auto 0 0;background:#fff;border-radius:2px;transition:width .6s var(--ease)}
+.env.bump{animation:bump .55s var(--ease)}
+@keyframes bump{35%{transform:translateY(-9px)}}
+
+.env.big{height:auto;padding:20px 20px 22px;cursor:default}
+.env.big .money{font-size:44px;margin-top:22px;position:relative}
+.env.big .env-label{font-size:13px;opacity:.8;margin-top:24px;position:relative;font-weight:500}
+.env.big .env-label + .money{margin-top:6px}
+.env.big .env-bar{margin-top:18px}
+.env.big .env-foot{display:flex;justify-content:space-between;font-size:12.5px;opacity:.82;margin-top:10px;position:relative;font-weight:500}
+
+/* card + rows */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;text-align:left}
+.row + .row{border-top:1px solid var(--line)}
+.tile{--c:var(--ink);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);flex:none}
+.tile .ic{width:20px;height:20px}
+.tile.mono{background:var(--surface-2);color:var(--ink);font-weight:800;font-size:15px}
+.row-main{flex:1;min-width:0;line-height:1.3}
+.row-main b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-main small{font-size:12.5px;color:var(--ink-2);font-weight:500}
+.row-end{text-align:right;line-height:1.3}
+.row-end b{display:block;font-size:14.5px;font-weight:700}
+.row-end small{font-size:12px;color:var(--ink-3);font-weight:500}
+.row.new{animation:rowin .45s var(--ease)}
+@keyframes rowin{from{background:color-mix(in srgb,var(--merah) 10%,transparent)}}
+.empty{padding:22px 16px;font-size:14px;color:var(--ink-2);text-align:center}
+
+/* notice */
+.notice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:16px;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1)}
+.notice .row-main b{font-size:14px}
+.notice > .ic{color:var(--ink-3)}
+
+/* chips & fields */
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.chip i{width:8px;height:8px;border-radius:3px;background:var(--c)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);color:var(--ink-3)}
+.field input{flex:1;min-width:0;color:var(--ink);font-size:14.5px;font-weight:500;outline:none}
+.field input::placeholder{color:var(--ink-3)}
+.field:focus-within{border-color:var(--ink-3)}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:var(--r-md);background:var(--surface-2);margin-bottom:22px}
+.seg button{height:38px;border-radius:11px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-2)}
+
+/* buttons */
+.btn{height:52px;border-radius:16px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn-ink{background:var(--ink);color:var(--bg)}
+.btn-accent{background:var(--merah);color:#fff}
+.btn-line{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.btn-dashed{border:1.5px dashed var(--line);color:var(--ink-2);background:transparent}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px}
+.stats > div{padding:14px 14px;line-height:1.3}
+.stats > div + div{border-left:1px solid var(--line)}
+.stats small{font-size:12px;color:var(--ink-2);font-weight:500;display:block}
+.stats b{font-size:15.5px;font-weight:700;letter-spacing:-.01em;display:block;margin-top:4px}
+
+/* group label */
+.group{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ink-2);margin:22px 4px 8px}
+.group:first-child{margin-top:4px}
+
+/* month summary */
+.summary{padding:18px 18px 16px}
+.summary small{font-size:13px;color:var(--ink-2);font-weight:600}
+.summary .money{font-size:34px;margin-top:8px}
+.trend{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9px;font-size:12.5px;font-weight:700;margin-top:12px;color:var(--hijau);background:color-mix(in srgb,var(--hijau) 12%,transparent)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:72px;margin-top:18px;position:relative}
+.bars i{flex:1;border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--ink) 18%,transparent);min-height:3px}
+.bars i.today{background:var(--merah)}
+.bars i.future{background:var(--surface-2)}
+.bars .avg{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink-3);opacity:.6}
+.bars-axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-top:8px;font-weight:500}
+
+/* breakdown */
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:18px 0 6px}
+.split i{display:block;height:100%}
+
+/* goals */
+.goal{padding:16px}
+.goal + .goal{margin-top:12px}
+.goal-top{display:flex;align-items:center;gap:12px}
+.goal-pct{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.progress{height:8px;border-radius:4px;background:var(--surface-2);margin-top:16px;overflow:hidden}
+.progress i{display:block;height:100%;border-radius:4px;background:var(--c)}
+.goal-foot{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-top:10px;font-weight:500}
+.goal-foot b{color:var(--ink);font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:8px;font-size:12px;font-weight:700;background:var(--surface-2);color:var(--ink-2)}
+.badge.soon{background:color-mix(in srgb,var(--merah) 12%,transparent);color:var(--merah)}
+.badge.ok{background:color-mix(in srgb,var(--hijau) 12%,transparent);color:var(--hijau)}
+
+/* wrapped promo */
+.promo{position:relative;border-radius:var(--r-lg);padding:20px;color:#fff;overflow:hidden;
+  background:var(--rosette) no-repeat right -60px top -70px / 240px 240px, #121826;text-align:left;width:100%;display:block}
+.promo::before{content:"";position:absolute;inset:5px;border-radius:16px;border:1px solid rgba(255,255,255,.12);pointer-events:none}
+.promo small{font-size:13px;opacity:.7;font-weight:600;position:relative}
+.promo h3{font-size:22px;font-weight:800;letter-spacing:-.03em;margin-top:6px;position:relative;max-width:16ch;line-height:1.15}
+.promo span.play{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:12px;background:#fff;color:#121826;font-size:14px;font-weight:700;margin-top:18px;position:relative}
+
+/* =========================================================
+   NAV
+   ========================================================= */
+.nav{position:absolute;left:14px;right:14px;bottom:22px;display:flex;gap:10px;z-index:20;transition:transform .35s var(--ease),opacity .25s}
+.nav.hide{transform:translateY(140%);opacity:0;pointer-events:none}
+.tabs{flex:1;height:64px;border-radius:24px;background:var(--nav);display:flex;align-items:center;justify-content:space-between;padding:0 8px;box-shadow:0 18px 36px -16px rgba(15,20,32,.55)}
+.tab{height:48px;min-width:48px;padding:0 13px;border-radius:17px;display:flex;align-items:center;gap:8px;color:var(--nav-ink);transition:background .25s,color .25s}
+.tab span{max-width:0;overflow:hidden;white-space:nowrap;font-size:13.5px;font-weight:700;transition:max-width .35s var(--ease)}
+.tab[aria-current="page"]{background:rgba(255,255,255,.1);color:#fff}
+.tab[aria-current="page"] span{max-width:90px}
+.fab{width:64px;height:64px;border-radius:24px;background:var(--merah);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 18px 30px -14px var(--merah)}
+.fab .ic{width:26px;height:26px;stroke-width:2.1}
+
+/* =========================================================
+   SHEETS
+   ========================================================= */
+.scrim{position:absolute;inset:0;background:rgba(8,10,16,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:30}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;background:var(--surface);border-radius:40px;padding:10px 20px 22px;z-index:31;transform:translateY(110%);transition:transform .42s var(--ease);box-shadow:0 -10px 40px -20px rgba(0,0,0,.4)}
+.sheet.on{transform:none}
+.sheets-on .scrim{opacity:1;pointer-events:auto}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet-h{display:flex;align-items:center;justify-content:space-between}
+.sheet-h h3{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.sheet-h .icon-btn{width:36px;height:36px;border-radius:12px;box-shadow:none;background:var(--surface-2);border:0}
+.entry{font-size:50px;margin-top:16px}
+.entry.zero{color:var(--ink-3)}
+.err{font-size:13px;color:var(--merah);font-weight:600;min-height:18px;margin-top:6px}
+.entry-row{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:6px}
+.entry-row .field{background:var(--surface-2);border-color:transparent;height:42px}
+.date-chip{height:42px;padding:0 12px;border-radius:var(--r-md);background:var(--surface-2);display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.sub-label{font-size:13px;font-weight:600;color:var(--ink-2);margin:16px 0 8px}
+.minis{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:3px 20px 4px;scrollbar-width:none}
+.minis::-webkit-scrollbar{display:none}
+.mini{--c:var(--merah);flex:none;width:100px;height:68px;border-radius:15px;background:var(--rosette) no-repeat right -50px top -50px / 120px 120px, var(--c);color:#fff;padding:10px 11px;text-align:left;position:relative;display:flex;flex-direction:column;justify-content:space-between}
+.mini b{font-size:13px;font-weight:700;line-height:1.1}
+.mini small{font-size:11.5px;opacity:.8;font-weight:500}
+.mini .ic{width:17px;height:17px}
+.mini .check{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--c);display:none;place-items:center}
+.mini .check .ic{width:13px;height:13px;stroke-width:2.6}
+.mini[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.mini[aria-pressed="true"] .check{display:grid}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:14px 0 12px}
+.keys button{height:50px;border-radius:14px;font-size:24px;font-weight:600;display:grid;place-items:center;transition:background .12s}
+.keys button:active{background:var(--surface-2)}
+.amt-chips{display:flex;gap:8px;flex-wrap:wrap}
+.from-pill{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-md);background:var(--surface-2);margin-top:14px}
+
+/* toast */
+.toast{position:absolute;left:14px;right:14px;bottom:100px;z-index:25;background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;transform:translateY(16px);opacity:0;pointer-events:none;transition:.32s var(--ease)}
+.toast.show{transform:none;opacity:1;pointer-events:auto}
+.toast .ic{color:#4FBF8B}
+.toast span{flex:1}
+.toast button{height:34px;padding:0 12px;border-radius:10px;background:color-mix(in srgb,var(--bg) 14%,transparent);font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px}
+.toast.lift{bottom:30px}
+
+/* =========================================================
+   STORY (Wrapped)
+   ========================================================= */
+.story{position:absolute;inset:0;z-index:40;color:#fff;opacity:0;pointer-events:none;transition:opacity .3s,background-color .5s;background-color:#121826;overflow:hidden}
+.story.on{opacity:1;pointer-events:auto}
+.story-pattern{position:absolute;inset:0;background:var(--rosette-lg) no-repeat center 120px / 520px 520px}
+.story-bars{position:absolute;top:60px;left:18px;right:18px;display:flex;gap:4px;z-index:3}
+.story-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);position:relative;overflow:hidden}
+.story-bars i.done::after,.story-bars i.cur::after{content:"";position:absolute;inset:0;background:#fff}
+.story-head{position:absolute;top:74px;left:18px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:4}
+.story-head b{font-size:13.5px;font-weight:700}
+.story-head small{display:block;font-size:12px;opacity:.7;font-weight:500}
+.story-head button{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+.slide{position:absolute;inset:0;padding:140px 26px 56px;display:flex;flex-direction:column;justify-content:flex-end;opacity:0;transform:translateY(18px);transition:opacity .4s,transform .55s var(--ease);pointer-events:none}
+.slide.on{opacity:1;transform:none}
+.slide .big{font-weight:800;letter-spacing:-.055em;line-height:.86}
+.slide p{font-size:21px;line-height:1.32;font-weight:600;max-width:20ch;margin-top:18px;letter-spacing:-.015em}
+.slide .fine{font-size:14px;opacity:.78;margin-top:12px;font-weight:500;max-width:30ch;line-height:1.5}
+.slide .money{font-size:62px}
+.w-split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px;font-size:13.5px;font-weight:500;opacity:.92}
+.w-split b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:2px}
+.hours{display:flex;align-items:flex-end;gap:5px;height:190px;margin-bottom:10px}
+.hours i{flex:1;background:rgba(255,255,255,.3);border-radius:4px 4px 1px 1px}
+.hours i.peak{background:#fff}
+.hours-axis{display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:14px;font-weight:500}
+.share{margin-top:26px;align-self:flex-start;display:flex;align-items:center;gap:8px;background:#fff;color:#121826;height:48px;padding:0 18px;border-radius:15px;font-weight:700;font-size:15px;pointer-events:auto;position:relative;z-index:3}
+.tapzones{position:absolute;inset:120px 0 0;display:grid;grid-template-columns:1fr 2fr;z-index:2}
+
+/* =========================================================
+   RESPONSIVE + MOTION
+   ========================================================= */
+@media (max-width: 1000px){
+  .board{grid-template-columns:1fr;gap:48px}
+  .device{position:static;justify-self:center}
+}
+@media (max-width: 460px){
+  .board{padding:28px 0 0;gap:36px}
+  .guide{padding:0 16px}
+  .device{justify-self:stretch}
+  .phone{width:100%;height:860px;border-radius:0;padding:0;box-shadow:none;background:transparent}
+  .vp{border-radius:0}
+  .island,.status{display:none}
+  .palette{grid-template-columns:repeat(3,1fr)}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.12s !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     ICON SET  (24px grid, 1.7 stroke, round caps & joins)
+     ========================================================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5Z"/><path d="M16.5 13.5h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12V21l-2.4-1.4L13.2 21 12 20.3 10.8 21l-2.4-1.4L6 21Z"/><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16.5v-5M12 16.5V6.5M17 16.5v-8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5.5 2.5 7.5 2.5 7.5H4s2.5-2 2.5-7.5Z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18" cy="12" r=".9"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M5 8h13.5M15 4.5 18.5 8 15 11.5"/><path d="M19 16H5.5M9 12.5 5.5 16 9 19.5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19h3.5L18.2 9.3a2 2 0 0 0 0-2.8l-.7-.7a2 2 0 0 0-2.8 0L5 15.5Z"/><path d="m13.5 7 3.5 3.5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14.5 4.5 10 9 5.5"/><path d="M4.5 10H14a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M5.5 12.5V18a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-5.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-5"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M16.5 3.5 20 7l-3.5 3.5"/><path d="M4 11.5V10a3 3 0 0 1 3-3h13"/><path d="M7.5 20.5 4 17l3.5-3.5"/><path d="M20 12.5V14a3 3 0 0 1-3 3H4"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5Z"/><path d="M18.5 15.5c.25 1.8.85 2.4 2.5 2.5-1.65.25-2.25.85-2.5 2.5-.25-1.65-.85-2.25-2.5-2.5 1.65-.1 2.25-.7 2.5-2.5Z"/></symbol>
+  <symbol id="i-down-right" viewBox="0 0 24 24"><path d="m7 7 10 10M17 9v8H9"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M20 6H9.5L4 12l5.5 6H20a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z"/><path d="m12.5 9.5 5 5M17.5 9.5l-5 5"/></symbol>
+  <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M6 3.5V9a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3.5M8 3.5v17"/><path d="M17.5 20.5v-17c-2.2.8-3.5 3-3.5 6.5v4.5h3.5"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="14" rx="3"/><path d="M4.5 11h15M8 20.5v-3M16 20.5v-3M8.5 14.3h.01M15.5 14.3h.01"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4.5 9.5h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z"/><path d="M16.5 10.5h1.2a2.3 2.3 0 0 1 0 4.6h-1.5"/><path d="M8.5 3.5v2.5M12.5 3.5v2.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 18.5V6a2.5 2.5 0 0 1 2.5-2.5H19v13H7.5A2.5 2.5 0 0 0 5 19a1.5 1.5 0 0 0 1.5 1.5H19"/><path d="M9 8h6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M10.5 9.5v5l4-2.5Z"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="10" cy="7" rx="5.5" ry="2.5"/><path d="M4.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M4.5 11v4c0 1.4 2.5 2.5 5.5 2.5 1 0 2-.1 2.8-.4"/><circle cx="17" cy="16" r="3.5"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.8"/><path d="M3 19h18"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M10.5 13.5 4 11l1.5-1.5 6.5.8 4.3-4.3a2 2 0 0 1 2.8 2.8L14.8 13l.7 6.5L14 21l-2.5-6.5L8 18v2.5L6.5 22 5 18.5 1.5 17 3 15.5h2.5Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+</svg>
+
+<main class="board">
+  <!-- ================= STYLE GUIDE ================= -->
+  <section class="guide" aria-label="Panduan desain">
+    <div>
+      <div class="brand"><div class="brand-mark"><svg class="ic"><use href="#i-wallet"/></svg></div><h1>Kantong</h1></div>
+      <p class="lede">Aplikasi keuangan dengan sistem amplop. Uang bulanan dibagi ke amplop, dan setiap pagi kamu cukup melihat satu angka: berapa yang aman dipakai hari ini.</p>
+    </div>
+
+    <div>
+      <div class="g-h">Coba layar <small>Prototipe bisa diklik</small></div>
+      <div class="jump" id="jump">
+        <button data-jump="beranda">Beranda</button>
+        <button data-jump="catat">Catat pengeluaran</button>
+        <button data-jump="amplop">Detail amplop</button>
+        <button data-jump="pindah">Pindah dana</button>
+        <button data-jump="riwayat">Riwayat</button>
+        <button data-jump="target">Target</button>
+        <button data-jump="langganan">Langganan</button>
+        <button data-jump="laporan">Laporan</button>
+        <button data-jump="wrapped">Wrapped</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="g-h">Tema</div>
+      <div class="theme" id="theme"><button data-t="light">Terang</button><button data-t="dark">Gelap</button><button data-t="system">Ikuti sistem</button></div>
+    </div>
+
+    <div>
+      <div class="g-h">Huruf <small>Plus Jakarta Sans, dirancang di Jakarta</small></div>
+      <div class="type-row">
+        <div class="type-aa">Aa</div>
+        <div class="type-scale">
+          <span><b>60 / ExtraBold</b> angka utama</span>
+          <span><b>28 / ExtraBold</b> judul layar</span>
+          <span><b>17 / Bold</b> judul bagian</span>
+          <span><b>14.5 / SemiBold</b> isi dan daftar</span>
+          <span><b>12.5 / Medium</b> keterangan</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="g-h">Warna amplop <small>Dari pecahan Rupiah</small></div>
+      <div class="palette">
+        <div class="sw" style="background:var(--merah)">Makan<small>100rb</small></div>
+        <div class="sw" style="background:var(--biru)">Transport<small>50rb</small></div>
+        <div class="sw" style="background:var(--hijau)">Tabungan<small>20rb</small></div>
+        <div class="sw" style="background:var(--ungu)">Nongkrong<small>10rb</small></div>
+        <div class="sw" style="background:var(--cokelat)">Kuliah<small>5rb</small></div>
+        <div class="sw" style="background:var(--abu)">Langganan<small>2rb</small></div>
+      </div>
+      <div class="neutrals" aria-hidden="true"><span style="background:var(--ink)"></span><span style="background:var(--ink-2)"></span><span style="background:var(--line)"></span><span style="background:var(--surface)"></span><span style="background:var(--bg)"></span></div>
+    </div>
+
+    <div>
+      <div class="g-h">Ikon <small>Grid 24px, garis 1.7, sudut bulat</small></div>
+      <div class="icon-grid" id="iconGrid"></div>
+    </div>
+  </section>
+
+  <!-- ================= DEVICE ================= -->
+  <section class="device" aria-label="Prototipe aplikasi">
+    <div class="phone">
+      <div class="vp" id="vp">
+        <div class="island" aria-hidden="true"></div>
+        <div class="status" aria-hidden="true">
+          <span>9.41</span>
+          <span class="r">
+            <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+            <svg viewBox="0 0 16 12"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.3-1.3A10.6 10.6 0 0 0 8 .4 10.6 10.6 0 0 0 .5 3.4l1.3 1.3A8.8 8.8 0 0 1 8 2.2Zm0 3.6c1.4 0 2.7.5 3.6 1.4l1.3-1.3A6.9 6.9 0 0 0 8 4a6.9 6.9 0 0 0-4.9 2l1.3 1.2A5.1 5.1 0 0 1 8 5.8ZM8 12l2.4-2.4a3.4 3.4 0 0 0-4.8 0Z"/></svg>
+            <svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><rect x="24.5" y="4" width="2" height="4" rx="1" opacity=".4"/></svg>
+          </span>
+        </div>
+
+        <section class="screen on" data-screen="beranda" id="s-beranda"></section>
+        <section class="screen" data-screen="riwayat" id="s-riwayat"></section>
+        <section class="screen" data-screen="target" id="s-target"></section>
+        <section class="screen" data-screen="laporan" id="s-laporan"></section>
+        <section class="screen push" data-screen="amplop" id="s-amplop"></section>
+
+        <div class="toast" id="toast" role="status"><svg class="ic sm"><use href="#i-check-circle"/></svg><span id="toastMsg"></span><button id="undo"><svg class="ic xs"><use href="#i-undo"/></svg>Urungkan</button></div>
+
+        <nav class="nav" id="nav" aria-label="Navigasi utama">
+          <div class="tabs">
+            <button class="tab" data-tab="beranda"><svg class="ic"><use href="#i-home"/></svg><span>Beranda</span></button>
+            <button class="tab" data-tab="riwayat"><svg class="ic"><use href="#i-receipt"/></svg><span>Riwayat</span></button>
+            <button class="tab" data-tab="target"><svg class="ic"><use href="#i-target"/></svg><span>Target</span></button>
+            <button class="tab" data-tab="laporan"><svg class="ic"><use href="#i-chart"/></svg><span>Laporan</span></button>
+          </div>
+          <button class="fab" data-catat="" aria-label="Catat pengeluaran"><svg class="ic"><use href="#i-plus"/></svg></button>
+        </nav>
+
+        <div class="scrim" id="scrim"></div>
+        <div class="sheet" id="sheet-catat" role="dialog" aria-label="Catat pengeluaran"></div>
+        <div class="sheet" id="sheet-pindah" role="dialog" aria-label="Pindah dana"></div>
+
+        <div class="story" id="story" aria-label="Kantong Wrapped Oktober">
+          <div class="story-pattern"></div>
+          <div class="story-bars" id="storyBars"></div>
+          <div class="story-head"><div><b>Kantong Wrapped</b><small>Oktober 2026</small></div><button id="storyClose" aria-label="Tutup"><svg class="ic sm"><use href="#i-close"/></svg></button></div>
+
+          <div class="slide" data-bg="--merah">
+            <div class="big tnum" style="font-size:200px">31</div>
+            <p>hari berturut-turut kamu mencatat pengeluaran.</p>
+            <div class="fine">Tidak ada satu hari pun yang terlewat di bulan Oktober.</div>
+          </div>
+          <div class="slide" data-bg="--biru">
+            <div class="money"><span class="rp">Rp</span>2.684.000</div>
+            <p>keluar dari Rp3.000.000 uang bulananmu.</p>
+            <div class="w-split"><div><b>Rp316.000</b>sisa, masuk ke Tabungan</div><div><b>−8%</b>pengeluaran dibanding September</div></div>
+          </div>
+          <div class="slide" data-bg="--ungu">
+            <div class="big" style="font-size:86px">Nongkrong</div>
+            <p>jadi amplop yang paling cepat habis, tanggal 24.</p>
+            <div class="fine">September habis tanggal 19. Lima hari lebih lama, ada kemajuan.</div>
+          </div>
+          <div class="slide" data-bg="#121826">
+            <div class="hours" id="hours"></div>
+            <div class="hours-axis"><span>06.00</span><span>12.00</span><span>18.00</span><span>24.00</span></div>
+            <p>Jam jajan favoritmu: 21.00 sampai 23.00.</p>
+            <div class="fine">38% pengeluaran Nongkrong terjadi di jam ini, paling sering kopi dan martabak.</div>
+          </div>
+          <div class="slide" data-bg="--hijau">
+            <div class="big" style="font-size:76px">Rabu,<br>14 Okt</div>
+            <p>hari paling hemat. Rp0 keluar seharian.</p>
+            <button class="share"><svg class="ic sm"><use href="#i-share"/></svg>Bagikan ke Story</button>
+          </div>
+          <div class="tapzones"><button id="storyPrev" aria-label="Slide sebelumnya"></button><button id="storyNext" aria-label="Slide berikutnya"></button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =========================================================
+   HELPERS
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const ic = (n, c = '') => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const rp = n => (n < 0 ? '−' : '') + 'Rp' + Math.abs(n).toLocaleString('id-ID');
+const short = n => n >= 1e6 ? 'Rp' + (n/1e6).toLocaleString('id-ID', {maximumFractionDigits:1}) + ' jt' : 'Rp' + Math.round(n/1e3) + 'rb';
+const money = n => `<span class="rp">${n < 0 ? '−' : ''}Rp</span>${Math.abs(n).toLocaleString('id-ID')}`;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* banknote ornaments */
+function svgURL(inner, w, h){ return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${inner}</svg>`)}")`; }
+function rosette(size, op, curves = 22){
+  const c = size/2; let p = '';
+  for (let k = 0; k < curves; k++){
+    let d = '';
+    for (let t = 0; t <= 360; t += 2){
+      const a = t*Math.PI/180, r = c*.62 + Math.sin(a*9 + k*.29)*c*.2 + Math.sin(a*3 - k*.15)*c*.08;
+      d += (t ? 'L' : 'M') + (c + r*Math.cos(a)).toFixed(1) + ' ' + (c + r*Math.sin(a)).toFixed(1);
+    }
+    p += `<path d="${d}Z"/>`;
+  }
+  return svgURL(`<g fill="none" stroke="#fff" stroke-opacity="${op}" stroke-width=".6">${p}</g>`, size, size);
+}
+function wave(w, h, op){
+  let p = '';
+  for (let k = 0; k < 9; k++){
+    let d = '';
+    for (let x = 0; x <= w; x += 4){ const y = h*.55 + Math.sin(x/w*Math.PI*2.4 + k*.38)*h*.3; d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1); }
+    p += `<path d="${d}"/>`;
+  }
+  return svgURL(`<g fill="none" stroke="#fff" stroke-opacity="${op}" stroke-width=".6">${p}</g>`, w, h);
+}
+const root = document.documentElement.style;
+root.setProperty('--rosette', rosette(240, .15));
+root.setProperty('--rosette-lg', rosette(520, .2, 34));
+root.setProperty('--wave', wave(400, 70, .1));
+
+/* =========================================================
+   DATA  (hari ini: Sabtu 14 November 2026, kiriman tiap tgl 1)
+   ========================================================= */
+const TODAY = 14, LAST = 30, DAYS_LEFT = LAST - TODAY + 1, INCOME = 3000000;
+const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const dayName = d => HARI[(d - 1) % 7];  // 1 Nov 2026 = Minggu
+
+const envs = [
+  {id:'makan',     name:'Makan',     icon:'utensils', color:'--merah',   budget:1200000, spent:625000, kind:'harian'},
+  {id:'transport', name:'Transport', icon:'bus',      color:'--biru',    budget:350000,  spent:206000, kind:'harian'},
+  {id:'nongkrong', name:'Nongkrong', icon:'coffee',   color:'--ungu',    budget:400000,  spent:312000, kind:'harian'},
+  {id:'kuliah',    name:'Kuliah',    icon:'book',     color:'--cokelat', budget:200000,  spent:95000,  kind:'harian'},
+  {id:'langganan', name:'Langganan', icon:'play',     color:'--abu',     budget:210000,  spent:90000,  kind:'tetap'},
+  {id:'tabungan',  name:'Tabungan',  icon:'coins',    color:'--hijau',   budget:640000,  spent:0,      kind:'tabungan'},
+];
+let txs = [
+  {d:14, t:'08.12', note:'Kopi susu gula aren', env:'nongkrong', amt:15000},
+  {d:13, t:'19.40', note:'Martabak manis', env:'nongkrong', amt:38000},
+  {d:13, t:'12.30', note:'Nasi padang', env:'makan', amt:24000},
+  {d:13, t:'07.55', note:'Ojek ke kampus', env:'transport', amt:14000},
+  {d:12, t:'20.15', note:'Mie ayam', env:'makan', amt:17000},
+  {d:12, t:'13.05', note:'Print laporan praktikum', env:'kuliah', amt:12500},
+  {d:12, t:'08.10', note:'KRL', env:'transport', amt:6000},
+  {d:11, t:'21.30', note:'Nonton bioskop', env:'nongkrong', amt:50000},
+  {d:11, t:'12.10', note:'Warteg', env:'makan', amt:16000},
+  {d:11, t:'07.50', note:'Ojek ke kampus', env:'transport', amt:13000},
+  {d:10, t:'18.45', note:'Belanja mingguan', env:'makan', amt:86000},
+  {d:10, t:'12.20', note:'Ayam geprek', env:'makan', amt:20000},
+  {d:9,  t:'19.00', note:'Bakso', env:'makan', amt:18000},
+  {d:9,  t:'11.30', note:'Fotokopi modul', env:'kuliah', amt:8000},
+  {d:8,  t:'09.00', note:'iCloud+ 50 GB', env:'langganan', amt:15000},
+  {d:3,  t:'09.00', note:'Paket data Telkomsel', env:'langganan', amt:75000},
+];
+const daily = [182,94,128,97,79,171,118,121.5,26,106,79,35.5,76,15].map(v => v*1000);
+const subs = [
+  {name:'Paket data Telkomsel', day:3,  amt:75000, m:'T'},
+  {name:'iCloud+ 50 GB',        day:8,  amt:15000, m:'i'},
+  {name:'Spotify Premium',      day:16, amt:54990, m:'S'},
+  {name:'YouTube Premium',      day:21, amt:59000, m:'Y'},
+];
+const goals = [
+  {name:'Laptop baru',   icon:'laptop', color:'--biru',  target:8000000, saved:3250000, until:'Maret 2027', perMonth:1190000},
+  {name:'Liburan ke Bali', icon:'plane', color:'--ungu', target:2500000, saved:1900000, until:'Januari 2027', perMonth:300000},
+  {name:'Dana darurat',  icon:'shield', color:'--hijau', target:5000000, saved:1200000, until:'Desember 2027', perMonth:300000},
+];
+
+const byId = id => envs.find(e => e.id === id);
+const left = e => e.budget - e.spent;
+const spentToday = () => txs.filter(t => t.d === TODAY && byId(t.env).kind === 'harian').reduce((s,t) => s + t.amt, 0);
+function safeToday(){
+  const pool = envs.filter(e => e.kind === 'harian').reduce((s,e) => s + left(e), 0);
+  const st = spentToday();
+  return Math.floor((pool + st) / DAYS_LEFT) - st;
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const S = {tab:'beranda', detail:null, filter:'semua', q:'', seg:'tabungan', entry:'', sel:'makan', note:'', moveTo:'makan', moveAmt:50000, story:0, lastTx:null};
+
+/* =========================================================
+   COMPONENTS
+   ========================================================= */
+function envCard(e){
+  const l = left(e), pct = Math.max(0, Math.round(l/e.budget*100));
+  const sub = e.kind === 'tabungan' ? 'Disisihkan bulan ini' : e.kind === 'tetap' ? 'Tagihan rutin' : `dari ${short(e.budget)}`;
+  const end = e.kind === 'tabungan' ? 'aman' : `${pct}% tersisa`;
+  return `<button class="env" data-env="${e.id}" style="--c:var(${e.color})">
+    <span class="env-row">
+      <span class="env-tile">${ic(e.icon)}</span>
+      <span class="env-name"><b>${e.name}</b><small>${sub}</small></span>
+      <span class="env-amt"><b>${rp(e.kind === 'tabungan' ? e.budget : l)}</b><small>${end}</small></span>
+    </span>
+    <span class="env-bar"><i style="width:${e.kind === 'tabungan' ? 100 : pct}%"></i></span>
+  </button>`;
+}
+function txRow(t, fresh){
+  const e = byId(t.env);
+  return `<div class="row ${fresh ? 'new' : ''}"><span class="tile" style="--c:var(${e.color})">${ic(e.icon)}</span>
+    <span class="row-main"><b>${t.note}</b><small>${e.name}, ${t.t}</small></span>
+    <span class="row-end"><b class="tnum">${rp(-t.amt)}</b></span></div>`;
+}
+const dayLabel = d => d === TODAY ? 'Hari ini' : d === TODAY - 1 ? 'Kemarin' : `${dayName(d)}, ${d} Nov`;
+function grouped(list){
+  const days = [...new Set(list.map(t => t.d))].sort((a,b) => b - a);
+  if (!days.length) return `<div class="card"><div class="empty">Tidak ada transaksi yang cocok.</div></div>`;
+  return days.map(d => {
+    const items = list.filter(t => t.d === d);
+    return `<div class="group"><span>${dayLabel(d)}</span><span class="tnum">${rp(-items.reduce((s,t) => s + t.amt, 0))}</span></div>
+      <div class="card">${items.map(t => txRow(t, t === S.lastTx && t.fresh)).join('')}</div>`;
+  }).join('');
+}
+function dailyBars(highlightToday = true){
+  const max = Math.max(...daily);
+  const avg = daily.reduce((s,v) => s + v, 0) / daily.length;
+  let h = '';
+  for (let d = 1; d <= LAST; d++){
+    const v = d <= TODAY ? (d === TODAY ? daily[d-1] + 0 : daily[d-1]) : 0;
+    const cls = d === TODAY && highlightToday ? 'today' : d > TODAY ? 'future' : '';
+    h += `<i class="${cls}" style="height:${d > TODAY ? 6 : Math.max(4, v/max*100)}%"></i>`;
+  }
+  return `<div class="bars">${h}<span class="avg" style="bottom:${avg/max*100}%"></span></div>
+    <div class="bars-axis"><span>1 Nov</span><span>Rata-rata ${short(avg)} per hari</span><span>30 Nov</span></div>`;
+}
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+let shownSafe = null;
+function renderBeranda(){
+  const s = safeToday();
+  const total = envs.reduce((a,e) => a + left(e), 0);
+  const st = spentToday();
+  const todayTx = txs.filter(t => t.d === TODAY);
+  const next = subs.find(x => x.day > TODAY);
+  let track = '';
+  for (let d = 1; d <= LAST; d++) track += `<i class="${d < TODAY ? 'past' : d === TODAY ? 'today' : ''}"></i>`;
+  $('s-beranda').innerHTML = `
+    <header class="greet">
+      <div class="avatar" aria-hidden="true">R</div>
+      <div class="greet-t"><b>Selamat pagi, Raka</b><small>${dayName(TODAY)}, ${TODAY} November</small></div>
+      <button class="icon-btn" aria-label="Notifikasi, 1 baru">${ic('bell','sm')}<i class="dot"></i></button>
+    </header>
+    <section class="hero">
+      <div class="label">Aman dipakai hari ini</div>
+      <div class="money ${s < 0 ? 'neg' : ''}" id="safe">${money(shownSafe ?? s)}</div>
+      <p class="hint">${s >= 0
+        ? 'Kalau hari ini kamu belanja di bawah angka ini, jatah harianmu besok ikut naik.'
+        : `Hari ini sudah lewat ${rp(-s)}. Jatah harian besok akan sedikit turun.`}</p>
+      <div class="track" aria-hidden="true">${track}</div>
+      <div class="track-legend"><span>1 Nov</span><span><b>${DAYS_LEFT} hari</b> sampai kiriman</span><span>1 Des</span></div>
+    </section>
+
+    <div class="sh"><h2>Amplop</h2><span class="tnum">Sisa ${rp(total)}</span></div>
+    <div class="stack">${envs.map(envCard).join('')}</div>
+
+    ${next ? `<button class="notice" data-go="langganan">
+      <span class="tile mono">${next.m}</span>
+      <span class="row-main"><b>${next.name} ditagih ${dayName(next.day)}</b><small>${rp(next.amt)} dari amplop Langganan</small></span>
+      ${ic('right','sm')}</button>` : ''}
+
+    <div class="sh"><h2>Hari ini</h2><span class="tnum">${rp(-todayTx.reduce((a,t) => a + t.amt, 0))}</span></div>
+    <div class="card">${todayTx.length ? todayTx.map(t => txRow(t, t === S.lastTx && t.fresh)).join('')
+      : `<div class="empty">Belum ada catatan hari ini. Jajan apa tadi?</div>`}</div>`;
+  countTo(s);
+}
+function countTo(to){
+  const el = $('safe'); if (!el) return;
+  const from = shownSafe ?? to; shownSafe = to;
+  if (from === to || reduced()){ el.innerHTML = money(to); return; }
+  const t0 = performance.now(), dur = 600;
+  const step = now => {
+    const p = Math.min(1, (now - t0)/dur), v = Math.round(from + (to - from)*(1 - Math.pow(1 - p, 3)));
+    const cur = $('safe'); if (cur) cur.innerHTML = money(v);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  setTimeout(() => { const cur = $('safe'); if (cur) cur.innerHTML = money(to); }, dur + 80);
+}
+
+function renderRiwayat(){
+  const q = S.q.trim().toLowerCase();
+  const list = txs.filter(t => (S.filter === 'semua' || t.env === S.filter) && (!q || t.note.toLowerCase().includes(q)));
+  const total = daily.reduce((a,v) => a + v, 0);
+  $('s-riwayat').innerHTML = `
+    <header class="appbar"><h1>Riwayat</h1><button class="icon-btn" aria-label="Pilih bulan">${ic('calendar','sm')}</button></header>
+    <div class="card summary">
+      <small>Pengeluaran November</small>
+      <div class="money tnum">${money(total)}</div>
+      ${dailyBars()}
+    </div>
+    <div class="field" style="margin:16px 0 12px">${ic('search','sm')}<input id="q" type="search" placeholder="Cari catatan" value="${S.q}" aria-label="Cari catatan"></div>
+    <div class="chips" role="group" aria-label="Filter amplop">
+      <button class="chip" data-filter="semua" aria-pressed="${S.filter === 'semua'}">Semua</button>
+      ${envs.filter(e => e.kind !== 'tabungan').map(e => `<button class="chip" data-filter="${e.id}" aria-pressed="${S.filter === e.id}" style="--c:var(${e.color})"><i></i>${e.name}</button>`).join('')}
+    </div>
+    <div style="margin-top:8px">${grouped(list)}</div>`;
+  const qi = $('q');
+  qi.oninput = () => { S.q = qi.value; const pos = qi.selectionStart; renderRiwayat(); const n = $('q'); n.focus(); n.setSelectionRange(pos,pos); };
+}
+
+function renderTarget(){
+  const totalSaved = goals.reduce((a,g) => a + g.saved, 0);
+  const subTotal = subs.reduce((a,s) => a + s.amt, 0);
+  const body = S.seg === 'tabungan' ? `
+    <div class="card summary" style="margin-bottom:12px">
+      <small>Total tabungan</small><div class="money tnum">${money(totalSaved)}</div>
+      <div class="trend">${ic('plus','xs')}Rp640.000 disisihkan bulan ini</div>
+    </div>
+    ${goals.map(g => { const pct = Math.round(g.saved/g.target*100); return `
+      <div class="card goal" style="--c:var(${g.color})">
+        <div class="goal-top"><span class="tile">${ic(g.icon)}</span>
+          <span class="row-main"><b>${g.name}</b><small>Target ${g.until}</small></span>
+          <span class="goal-pct tnum">${pct}%</span></div>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <div class="goal-foot"><span><b class="tnum">${rp(g.saved)}</b> dari ${short(g.target)}</span><span>${short(g.perMonth)} per bulan</span></div>
+      </div>`; }).join('')}
+    <button class="btn btn-dashed" style="margin-top:12px">${ic('plus','sm')}Tambah target</button>`
+  : `
+    <div class="card summary" style="margin-bottom:12px">
+      <small>Langganan per bulan</small><div class="money tnum">${money(subTotal)}</div>
+      <div class="goal-foot" style="margin-top:12px"><span>Amplop Langganan</span><span><b class="tnum">${rp(left(byId('langganan')))}</b> tersisa</span></div>
+    </div>
+    <div class="card">${subs.map(s => {
+      const paid = s.day <= TODAY, dl = s.day - TODAY;
+      const badge = paid ? `<span class="badge ok">${ic('check','xs')}Terbayar</span>` : `<span class="badge ${dl <= 3 ? 'soon' : ''}">${dl} hari lagi</span>`;
+      return `<div class="row"><span class="tile mono">${s.m}</span>
+        <span class="row-main"><b>${s.name}</b><small>Setiap tanggal ${s.day}</small></span>
+        <span class="row-end"><b class="tnum">${rp(s.amt)}</b>${badge}</span></div>`; }).join('')}</div>
+    <button class="btn btn-dashed" style="margin-top:12px">${ic('plus','sm')}Tambah langganan</button>`;
+  $('s-target').innerHTML = `
+    <header class="appbar"><h1>Target</h1><button class="icon-btn" aria-label="Tambah">${ic('plus','sm')}</button></header>
+    <div class="seg" role="group"><button data-seg="tabungan" aria-pressed="${S.seg === 'tabungan'}">Tabungan</button><button data-seg="langganan" aria-pressed="${S.seg === 'langganan'}">Langganan</button></div>
+    ${body}`;
+}
+
+function renderLaporan(){
+  const spentEnvs = envs.filter(e => e.kind !== 'tabungan');
+  const total = spentEnvs.reduce((a,e) => a + e.spent, 0);
+  $('s-laporan').innerHTML = `
+    <header class="appbar"><h1>Laporan</h1>
+      <div style="display:flex;gap:6px"><button class="icon-btn" aria-label="Bulan sebelumnya">${ic('left','sm')}</button><button class="icon-btn" aria-label="Bulan berikutnya" disabled style="opacity:.4">${ic('right','sm')}</button></div></header>
+    <button class="promo" data-story>
+      <small>Ringkasan Oktober sudah siap</small>
+      <h3>Kantong Wrapped Oktober 2026</h3>
+      <span class="play">${ic('sparkle','sm')}Putar ringkasan</span>
+    </button>
+    <div class="card summary" style="margin-top:12px">
+      <small>Total keluar November</small>
+      <div class="money tnum">${money(total)}</div>
+      <div class="trend">${ic('down-right','xs')}8% lebih hemat dari Oktober</div>
+      <div class="split" aria-hidden="true">${spentEnvs.map(e => `<i style="flex:${e.spent};background:var(${e.color})"></i>`).join('')}</div>
+    </div>
+    <div class="card" style="margin-top:12px">${spentEnvs.slice().sort((a,b) => b.spent - a.spent).map(e => `
+      <button class="row" data-env="${e.id}"><span class="tile" style="--c:var(${e.color})">${ic(e.icon)}</span>
+        <span class="row-main"><b>${e.name}</b><small>${Math.round(e.spent/total*100)}% dari total</small></span>
+        <span class="row-end"><b class="tnum">${rp(e.spent)}</b><small>dari ${short(e.budget)}</small></span></button>`).join('')}</div>
+    <div class="sh"><h2>Per hari</h2><span>November</span></div>
+    <div class="card summary">${dailyBars()}</div>`;
+}
+
+function renderDetail(){
+  const e = byId(S.detail); if (!e) return;
+  const l = left(e), pct = Math.max(0, Math.round(l/e.budget*100));
+  const list = txs.filter(t => t.env === e.id);
+  const stEnv = list.filter(t => t.d === TODAY).reduce((a,t) => a + t.amt, 0);
+  let stats;
+  if (e.kind === 'harian') stats = [['Terpakai', short(e.spent)], ['Rata-rata', short(e.spent/TODAY) + '/hari'], ['Jatah', short(Math.floor((l + stEnv)/DAYS_LEFT)) + '/hari']];
+  else if (e.kind === 'tetap') stats = [['Terbayar', short(e.spent)], ['Tagihan aktif', subs.length], ['Tagihan sisa', short(subs.filter(s => s.day > TODAY).reduce((a,s) => a + s.amt, 0))]];
+  else stats = [['Bulan ini', short(e.budget)], ['Total', short(goals.reduce((a,g) => a + g.saved, 0))], ['Target aktif', goals.length]];
+  $('s-amplop').innerHTML = `
+    <header class="appbar"><button class="icon-btn" data-back aria-label="Kembali">${ic('left','sm')}</button><span class="center">${e.name}</span><button class="icon-btn" aria-label="Pengaturan amplop">${ic('more','sm')}</button></header>
+    <div class="env big" style="--c:var(${e.color})">
+      <span class="env-row"><span class="env-tile">${ic(e.icon)}</span><span class="env-name"><b>Amplop ${e.name}</b><small>Periode 1–30 November</small></span></span>
+      <div class="env-label">${e.kind === 'tabungan' ? 'Disisihkan bulan ini' : 'Sisa di amplop'}</div>
+      <div class="money tnum">${money(e.kind === 'tabungan' ? e.budget : l)}</div>
+      <span class="env-bar"><i style="width:${e.kind === 'tabungan' ? 100 : pct}%"></i></span>
+      <div class="env-foot"><span>Anggaran ${rp(e.budget)}</span><span>${e.kind === 'tabungan' ? 'Tidak dihitung ke jatah harian' : pct + '% tersisa'}</span></div>
+    </div>
+    <div class="card stats">${stats.map(([k,v]) => `<div><small>${k}</small><b class="tnum">${v}</b></div>`).join('')}</div>
+    <div class="actions">
+      ${e.kind === 'tabungan' ? `<button class="btn btn-ink" data-go="target">${ic('target','sm')}Lihat target</button>` : `<button class="btn btn-accent" data-catat="${e.id}">${ic('plus','sm')}Catat</button>`}
+      <button class="btn btn-line" data-move="${e.id}">${ic('transfer','sm')}Pindah dana</button>
+    </div>
+    <div class="sh"><h2>Transaksi</h2><span>${list.length} catatan</span></div>
+    ${list.length ? grouped(list) : `<div class="card"><div class="empty">${e.kind === 'tabungan' ? 'Dana tabungan disisihkan otomatis setiap tanggal 1.' : 'Belum ada transaksi di amplop ini.'}</div></div>`}`;
+}
+
+function renderAll(){
+  renderBeranda(); renderRiwayat(); renderTarget(); renderLaporan(); if (S.detail) renderDetail();
+  txs.forEach(t => t.fresh = false);
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function go(tab){
+  S.tab = tab; closeDetail(true);
+  document.querySelectorAll('.screen:not(.push)').forEach(s => s.classList.toggle('on', s.dataset.screen === tab));
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+  });
+  const sc = $('s-' + tab); if (sc) sc.scrollTop = 0;
+}
+function openDetail(id){
+  S.detail = id; renderDetail();
+  const el = $('s-amplop'); el.scrollTop = 0; el.classList.add('on');
+  $('nav').classList.add('hide');
+}
+function closeDetail(instant){
+  if (!S.detail) return;
+  $('s-amplop').classList.remove('on'); $('nav').classList.remove('hide');
+  S.detail = null;
+}
+
+/* =========================================================
+   SHEETS
+   ========================================================= */
+const vp = $('vp');
+function openSheet(which){
+  closeSheets();
+  vp.classList.add('sheets-on'); $('sheet-' + which).classList.add('on');
+  $('toast').classList.remove('show');
+}
+function closeSheets(){ vp.classList.remove('sheets-on'); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on')); }
+
+function openCatat(envId){
+  S.entry = ''; S.note = ''; if (envId) S.sel = envId;
+  drawCatat(); openSheet('catat');
+}
+function minis(selected, attr, excl){
+  return envs.filter(e => e.kind !== 'tabungan' && e.id !== excl || (attr === 'data-to' && e.kind === 'tabungan' && e.id !== excl)).map(e => `
+    <button class="mini" ${attr}="${e.id}" aria-pressed="${e.id === selected}" style="--c:var(${e.color})">
+      ${ic(e.icon)}<span class="check">${ic('check')}</span>
+      <span><b>${e.name}</b><br><small class="tnum">${short(left(e))}</small></span>
+    </button>`).join('');
+}
+function drawCatat(){
+  const n = parseInt(S.entry || '0', 10);
+  $('sheet-catat').innerHTML = `
+    <div class="grab"></div>
+    <div class="sheet-h"><h3>Catat pengeluaran</h3><button class="icon-btn" data-close aria-label="Tutup">${ic('close','sm')}</button></div>
+    <div class="money entry ${n ? '' : 'zero'}" id="entry">${money(n)}</div>
+    <div class="err" id="err"></div>
+    <div class="entry-row">
+      <label class="field">${ic('pen','sm')}<input id="note" placeholder="Tambah catatan" value="${S.note}" aria-label="Catatan"></label>
+      <button class="date-chip">${ic('calendar','sm')}Hari ini</button>
+    </div>
+    <div class="sub-label">Ambil dari amplop</div>
+    <div class="minis">${minis(S.sel, 'data-sel')}</div>
+    <div class="keys" id="keys">${['1','2','3','4','5','6','7','8','9','000','0','del'].map(k =>
+      `<button data-k="${k}" ${k === 'del' ? 'aria-label="Hapus angka"' : ''}>${k === 'del' ? ic('delete') : k}</button>`).join('')}</div>
+    <button class="btn btn-accent" id="save">Simpan pengeluaran</button>`;
+  $('note').oninput = e => S.note = e.target.value;
+}
+function updateEntry(){
+  const n = parseInt(S.entry || '0', 10), el = $('entry');
+  el.innerHTML = money(n); el.classList.toggle('zero', !n); $('err').textContent = '';
+}
+
+function openPindah(fromId){
+  S.moveFrom = fromId;
+  const others = envs.filter(e => e.id !== fromId);
+  if (!others.find(e => e.id === S.moveTo)) S.moveTo = others[0].id;
+  S.moveAmt = Math.min(50000, left(byId(fromId)));
+  drawPindah(); openSheet('pindah');
+}
+function drawPindah(){
+  const from = byId(S.moveFrom), to = byId(S.moveTo), l = left(from);
+  $('sheet-pindah').innerHTML = `
+    <div class="grab"></div>
+    <div class="sheet-h"><h3>Pindah dana</h3><button class="icon-btn" data-close aria-label="Tutup">${ic('close','sm')}</button></div>
+    <div class="from-pill"><span class="tile" style="--c:var(${from.color})">${ic(from.icon)}</span>
+      <span class="row-main"><b>Dari ${from.name}</b><small class="tnum">Sisa ${rp(l)}</small></span></div>
+    <div class="sub-label">Ke amplop</div>
+    <div class="minis">${minis(S.moveTo, 'data-to', from.id)}</div>
+    <div class="sub-label">Nominal</div>
+    <div class="money entry" style="margin-top:0">${money(S.moveAmt)}</div>
+    <div class="amt-chips" style="margin-top:14px">${[25000,50000,100000].map(v =>
+      `<button class="chip" data-amt="${v}" aria-pressed="${S.moveAmt === v}" ${v > l ? 'disabled style="opacity:.4"' : ''}>${short(v)}</button>`).join('')}
+      <button class="chip" data-amt="${l}" aria-pressed="${S.moveAmt === l && ![25000,50000,100000].includes(l)}">Semua sisa</button></div>
+    <div class="err"></div>
+    <button class="btn btn-ink" id="doMove" ${S.moveAmt ? '' : 'disabled style="opacity:.5"'}>Pindahkan ${rp(S.moveAmt)} ke ${to.name}</button>`;
+}
+
+/* toast */
+let toastTimer;
+function toast(msg, undoable){
+  $('toastMsg').textContent = msg;
+  $('undo').style.display = undoable ? '' : 'none';
+  const t = $('toast'); t.classList.toggle('lift', !!S.detail); t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
+}
+
+/* =========================================================
+   STORY
+   ========================================================= */
+const slides = [...document.querySelectorAll('.slide')];
+$('storyBars').innerHTML = slides.map(() => '<i></i>').join('');
+$('hours').innerHTML = [2,3,8,6,4,9,5,3,4,6,5,7,9,14,22,25,11,4].map(v => `<i class="${v >= 22 ? 'peak' : ''}" style="height:${v/25*100}%"></i>`).join('');
+function showSlide(i){
+  S.story = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s,j) => s.classList.toggle('on', j === S.story));
+  [...$('storyBars').children].forEach((b,j) => b.className = j < S.story ? 'done' : j === S.story ? 'cur' : '');
+  const bg = slides[S.story].dataset.bg;
+  $('story').style.backgroundColor = bg.startsWith('--') ? `var(${bg})` : bg;
+}
+function openStory(){ showSlide(0); $('story').classList.add('on'); vp.classList.add('story-open'); }
+function closeStory(){ $('story').classList.remove('on'); vp.classList.remove('story-open'); }
+$('storyNext').onclick = () => S.story === slides.length - 1 ? closeStory() : showSlide(S.story + 1);
+$('storyPrev').onclick = () => showSlide(S.story - 1);
+$('storyClose').onclick = closeStory;
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+vp.addEventListener('click', ev => {
+  const t = ev.target.closest('button, [data-k]'); if (!t) return;
+  const d = t.dataset;
+  if (d.tab) return go(d.tab);
+  if (d.env !== undefined && t.classList.contains('env') && !t.classList.contains('big')) return openDetail(d.env);
+  if (d.env !== undefined && t.classList.contains('row')) return openDetail(d.env);
+  if ('back' in d) return closeDetail();
+  if ('catat' in d) return openCatat(d.catat || (S.detail && byId(S.detail).kind !== 'tabungan' ? S.detail : null));
+  if (d.move) return openPindah(d.move);
+  if ('close' in d) return closeSheets();
+  if ('story' in d) return openStory();
+  if (d.go === 'langganan'){ S.seg = 'langganan'; renderTarget(); return go('target'); }
+  if (d.go === 'target'){ S.seg = 'tabungan'; renderTarget(); return go('target'); }
+  if (d.filter){ S.filter = d.filter; return renderRiwayat(); }
+  if (d.seg){ S.seg = d.seg; return renderTarget(); }
+  if (d.sel){ S.sel = d.sel; document.querySelectorAll('[data-sel]').forEach(m => m.setAttribute('aria-pressed', m.dataset.sel === S.sel)); return; }
+  if (d.to){ S.moveTo = d.to; return drawPindah(); }
+  if (d.amt){ S.moveAmt = +d.amt; return drawPindah(); }
+  if (d.k){
+    if (d.k === 'del') S.entry = S.entry.slice(0, -1);
+    else if (S.entry.length < 9 && !(S.entry === '' && d.k.startsWith('0'))) S.entry += d.k;
+    return updateEntry();
+  }
+  if (t.id === 'save') return saveTx();
+  if (t.id === 'doMove') return doMove();
+});
+$('scrim').onclick = closeSheets;
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeSheets(); closeStory(); } });
+
+function saveTx(){
+  const amt = parseInt(S.entry || '0', 10);
+  if (!amt){ $('err').textContent = 'Nominal belum diisi.'; return; }
+  const e = byId(S.sel);
+  const now = new Date();
+  const tx = {d:TODAY, t:`${String(now.getHours()).padStart(2,'0')}.${String(now.getMinutes()).padStart(2,'0')}`, note:S.note.trim() || e.name, env:e.id, amt, fresh:true};
+  closeSheets();
+  setTimeout(() => {
+    e.spent += amt; txs.unshift(tx); S.lastTx = tx;
+    daily[TODAY - 1] += amt;
+    renderAll();
+    const card = document.querySelector(`#s-beranda .env[data-env="${e.id}"]`);
+    if (card && S.tab === 'beranda' && !S.detail) card.classList.add('bump');
+    toast(`Pengeluaran disimpan ke ${e.name}`, true);
+  }, reduced() ? 0 : 280);
+}
+$('undo').onclick = () => {
+  const tx = S.lastTx; if (!tx) return;
+  byId(tx.env).spent -= tx.amt; daily[TODAY - 1] -= tx.amt;
+  txs = txs.filter(t => t !== tx); S.lastTx = null;
+  $('toast').classList.remove('show'); renderAll();
+};
+function doMove(){
+  const from = byId(S.moveFrom), to = byId(S.moveTo), amt = S.moveAmt;
+  if (!amt || amt > left(from)) return;
+  from.budget -= amt; to.budget += amt;
+  closeSheets(); S.lastTx = null; renderAll();
+  toast(`${rp(amt)} dipindahkan ke ${to.name}`, false);
+}
+
+/* =========================================================
+   BOARD CONTROLS
+   ========================================================= */
+$('iconGrid').innerHTML = ['home','receipt','target','chart','plus','bell','search','calendar','transfer','pen','repeat','sparkle','share','undo','check-circle','delete','utensils','bus','coffee','book','play','coins','laptop','plane','shield','wallet']
+  .map(n => `<div title="${n}">${ic(n)}</div>`).join('');
+
+$('jump').onclick = e => {
+  const j = e.target.dataset.jump; if (!j) return;
+  closeSheets(); closeStory();
+  if (['beranda','riwayat','target','laporan'].includes(j)){ if (j === 'target') { S.seg = 'tabungan'; renderTarget(); } go(j); }
+  if (j === 'langganan'){ S.seg = 'langganan'; renderTarget(); go('target'); }
+  if (j === 'catat'){ go('beranda'); openCatat(); }
+  if (j === 'amplop'){ go('beranda'); openDetail('makan'); }
+  if (j === 'pindah'){ go('beranda'); openDetail('nongkrong'); setTimeout(() => openPindah('nongkrong'), 250); }
+  if (j === 'wrapped'){ go('laporan'); openStory(); }
+};
+function setTheme(t){
+  if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
+  document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+  try { localStorage.setItem('kantong-theme', t); } catch(e){}
+}
+$('theme').onclick = e => e.target.dataset.t && setTheme(e.target.dataset.t);
+let savedTheme = 'system'; try { savedTheme = localStorage.getItem('kantong-theme') || 'system'; } catch(e){}
+setTheme(savedTheme);
+
+renderAll(); go('beranda');
+</script>
+</body>
+</html>

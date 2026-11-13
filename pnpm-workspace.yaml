@@ -1,3 +1,7 @@
+# Flat node_modules keeps paths short enough for Windows' 260-character limit.
+nodeLinker: hoisted
+
 allowBuilds:
+  esbuild: true
   sharp: false
   unrs-resolver: false
