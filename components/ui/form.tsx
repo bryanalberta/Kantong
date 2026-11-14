@@ -242,3 +242,41 @@ export function OptionRow<T extends string | number>({
     </div>
   );
 }
+
+/** On/off switch with a label and optional description. */
+export function Switch({
+  label,
+  description,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  description?: ReactNode;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div className="leading-[1.35]">
+        <label htmlFor={id} className="block text-[14.5px] font-semibold">
+          {label}
+        </label>
+        {description && <p className="mt-1 text-[12.5px] leading-relaxed text-ink-2">{description}</p>}
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={cx("relative h-[30px] w-[50px] flex-none rounded-full transition-colors disabled:opacity-40", checked ? "bg-hijau" : "bg-line")}
+      >
+        <span className={cx("absolute top-[3px] size-6 rounded-full bg-white shadow-soft transition-transform duration-200", checked ? "translate-x-[23px]" : "translate-x-[3px]")} />
+      </button>
+    </div>
+  );
+}

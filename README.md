@@ -15,7 +15,8 @@ Uang bulanan dibagi ke amplop, dan setiap hari kamu cukup melihat satu angka:
 - **Langganan**: tagihan per bulan, status jatuh tempo, tandai sudah dibayar.
 - **Target tabungan**: buat target, setor dari tabungan bulan ini, lihat kebutuhan per bulan.
 - **Riwayat dan Laporan** per periode, bisa mundur ke bulan sebelumnya.
-- **Kantong Wrapped**: ringkasan bulan lalu bergaya story, dihitung dari data asli.
+- **Kantong Wrapped**: ringkasan bulan lalu bergaya story, dihitung dari data asli, bisa dibagikan sebagai gambar Story 1080×1920.
+- **Pengingat**: tagihan yang jatuh tempo, amplop yang menipis atau terlewati, bulan yang belum ditutup, target yang mendekati tenggat; bisa dikirim sebagai notifikasi perangkat.
 - **Mode demo terpisah** dari data pribadi, tema terang/gelap, dan bisa dipasang di HP (PWA).
 
 ## Stack
@@ -48,6 +49,8 @@ lib/wrapped.ts        ringkasan bulanan
 lib/store.ts          store local-first, slot demo dan pribadi, undo per aksi
 lib/setup.ts          template amplop onboarding dan saran pembagian
 lib/subscriptions.ts  status jatuh tempo langganan
+lib/reminders.ts      daftar pengingat; lib/notify.ts mengirimnya lewat service worker
+lib/wrapped-image.ts  poster Wrapped 9:16 di canvas
 docs/                 PRD dan design system
 mockup/               prototipe HTML awal
 ```

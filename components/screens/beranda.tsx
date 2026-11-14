@@ -1,7 +1,6 @@
 "use client";
 
 import { Bell, ChevronRight, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { EnvelopeCard, EnvelopeStack } from "@/components/amplop/envelope";
 import { useUI } from "@/components/app/ui-provider";
 import { Ico } from "@/components/ui/icon";
@@ -24,6 +23,7 @@ import {
   txInPeriod,
 } from "@/lib/money";
 import { actions, useKantong } from "@/lib/store";
+import { computeReminders } from "@/lib/reminders";
 import { upcomingBills } from "@/lib/subscriptions";
 import { AnimatedMoney } from "./animated-money";
 import { ScreenSkeleton } from "./skeleton";
@@ -32,7 +32,6 @@ import { EntryRow, entriesIn } from "./tx-list";
 export function BerandaScreen() {
   const view = useKantong();
   const { bump, openSheet, showToast } = useUI();
-  const router = useRouter();
   if (!view) return <ScreenSkeleton />;
   const { state, now, period, prevPeriod } = view;
 
@@ -44,6 +43,7 @@ export function BerandaScreen() {
   const todaySpent = today.reduce((s, e) => s + (e.kind === "tx" ? e.tx.amount : 0), 0);
   const byId = new Map(state.envelopes.map((e) => [e.id, e]));
   const bills = upcomingBills(state, now);
+  const reminders = computeReminders(state, now);
   const bill = bills[0];
 
   // Month close: offered once the previous period has records and has not been closed.
@@ -85,10 +85,10 @@ export function BerandaScreen() {
           <small className="text-[13px] font-medium text-ink-2">{longDate(now)}</small>
         </div>
         <IconButton
-          label={bills.length ? `${bills.length} tagihan perlu dibayar` : "Tagihan"}
+          label={reminders.length ? `Pengingat, ${reminders.length} baru` : "Pengingat"}
           icon={Bell}
-          dot={bills.length > 0}
-          onClick={() => router.push("/target?tab=langganan")}
+          dot={reminders.length > 0}
+          onClick={() => openSheet({ type: "pengingat" })}
         />
       </header>
 

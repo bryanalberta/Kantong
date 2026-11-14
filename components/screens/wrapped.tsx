@@ -1,7 +1,7 @@
 "use client";
 
-import { Share, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { LoaderCircle, Share, X } from "lucide-react";
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useUI } from "@/components/app/ui-provider";
@@ -11,6 +11,7 @@ import { dayName, monthName, shortDate } from "@/lib/format";
 import { formatRp } from "@/lib/money";
 import { useKantong } from "@/lib/store";
 import { summarize, type WrappedSummary } from "@/lib/wrapped";
+import { shareWrappedPoster } from "@/lib/wrapped-image";
 
 type Slide = { bg: string; body: ReactNode };
 
@@ -120,6 +121,7 @@ export function WrappedScreen() {
   const router = useRouter();
   const { showToast } = useUI();
   const [i, setI] = useState(0);
+  const [sharing, setSharing] = useState(false);
   const close = useCallback(() => (window.history.length > 1 ? router.back() : router.push("/laporan")), [router]);
 
   const summary = view ? summarize(view.state, view.prevPeriod) : null;
@@ -137,16 +139,15 @@ export function WrappedScreen() {
   }, [close, last]);
 
   const share = async () => {
-    if (!summary) return;
-    const text = `Kantong Wrapped ${monthName(summary.period.start)}: ${summary.streak} hari berturut-turut mencatat, total ${formatRp(summary.total)}.`;
+    if (!summary || sharing) return;
+    setSharing(true);
     try {
-      if (navigator.share) await navigator.share({ title: "Kantong Wrapped", text });
-      else {
-        await navigator.clipboard.writeText(text);
-        showToast("Ringkasan disalin");
-      }
+      const result = await shareWrappedPoster(summary);
+      if (result === "downloaded") showToast("Gambar Wrapped disimpan, siap diunggah ke Story");
     } catch {
-      /* user cancelled */
+      showToast("Gambar belum bisa dibuat di browser ini");
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -179,12 +180,11 @@ export function WrappedScreen() {
         </div>
       ) : (
         <>
-          <AnimatePresence mode="wait">
-            <motion.div
+          {/* Enter-only, so a slide never waits on the previous one to animate out. */}
+          <motion.div
               key={i}
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
               className={`pointer-events-none absolute inset-0 flex flex-col justify-end px-[26px] pt-36 ${
                 i === last ? "pb-[calc(env(safe-area-inset-bottom)+124px)]" : "pb-[calc(env(safe-area-inset-bottom)+56px)]"
@@ -192,7 +192,6 @@ export function WrappedScreen() {
             >
               {list[i].body}
             </motion.div>
-          </AnimatePresence>
 
           <div className="absolute inset-x-0 bottom-0 top-28 z-[5] grid grid-cols-[1fr_2fr]">
             <button type="button" aria-label="Slide sebelumnya" onClick={() => setI((x) => Math.max(0, x - 1))} />
@@ -203,11 +202,13 @@ export function WrappedScreen() {
             <button
               type="button"
               onClick={share}
+              disabled={sharing}
+              aria-busy={sharing}
               style={{ bottom: "calc(env(safe-area-inset-bottom) + 48px)" }}
               className="absolute left-[26px] z-10 flex h-12 items-center gap-2 rounded-[15px] bg-white px-[18px] text-[15px] font-bold text-[#121826]"
             >
-              <Ico icon={Share} size={18} />
-              Bagikan ke Story
+              <Ico icon={sharing ? LoaderCircle : Share} size={18} className={sharing ? "animate-spin" : undefined} />
+              {sharing ? "Menyiapkan gambar" : "Bagikan ke Story"}
             </button>
           )}
         </>

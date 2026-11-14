@@ -11,7 +11,10 @@ Selesai, semua local-first (localStorage):
 - Kelola amplop (tambah/ubah/hapus = arsip), edit/hapus transaksi, pilih tanggal (7 hari terakhir),
   nominal cepat, pemasukan tambahan, pindah dana, langganan (tandai dibayar), target + setor,
   navigasi periode di Riwayat/Laporan, tutup bulan (sisa ke Tabungan), PWA (manifest + ikon).
-Belum: Supabase (4), ekspor gambar Wrapped 9:16, notifikasi push.
+- Ekspor Wrapped sebagai gambar Story 1080×1920 (`lib/wrapped-image.ts`, canvas, Web Share atau unduh).
+- Pusat pengingat (lonceng → sheet "Pengingat", `lib/reminders.ts`) dan notifikasi perangkat lewat
+  `public/sw.js`: dikirim sekali sehari saat aplikasi dibuka (`lib/notify.ts`).
+Belum: Supabase (4), push terjadwal saat aplikasi tertutup (butuh server), cache offline.
 
 Model data v2 (`lib/types.ts`): anggaran efektif per periode = `envelope.budget` + jumlah `adjustments`
 di periode itu (pindah, pemasukan, setor, sisa, kembali). Jangan mengubah `envelope.budget` untuk

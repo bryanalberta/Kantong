@@ -8,6 +8,7 @@ import { EnvelopeForm } from "./envelope-form";
 import { DepositSheet, GoalSheet } from "./goal-sheets";
 import { MoveFunds } from "./move-funds";
 import { ProfileSheet } from "./profile-sheet";
+import { RemindersSheet } from "./reminders-sheet";
 import { SubscriptionSheet } from "./subscription-sheet";
 import { TransactionForm } from "./transaction-form";
 
@@ -33,6 +34,8 @@ function title(s: Open, view: KantongView): string {
       return "Setor ke target";
     case "profil":
       return view.state.mode === "demo" ? "Profil demo" : "Profil";
+    case "pengingat":
+      return "Pengingat";
   }
 }
 
@@ -56,6 +59,8 @@ function Body({ s, view }: { s: Open; view: KantongView }) {
       return <DepositSheet view={view} goalId={s.goalId} />;
     case "profil":
       return <ProfileSheet view={view} />;
+    case "pengingat":
+      return <RemindersSheet view={view} />;
   }
 }
 
