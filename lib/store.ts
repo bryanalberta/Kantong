@@ -145,6 +145,28 @@ export function useHasPersonal(): boolean {
   );
 }
 
+/* ---------- low-level access for sync ---------- */
+export const storeInternals = {
+  /** Current active state (loads it on first call). */
+  current: () => load(),
+  /** Reads a slot straight from storage without activating it. */
+  readSlot: (m: Mode) => (state?.mode === m ? state : read(m)),
+  /** Writes a slot. If it is the active slot, the UI updates; nothing is undoable. */
+  writeSlot(next: KantongState) {
+    if (load().mode === next.mode) set(next);
+    else {
+      try {
+        localStorage.setItem(slotKey(next.mode), JSON.stringify(next));
+      } catch {}
+    }
+  },
+  /** Called after every state change, including changes from undo. */
+  subscribe(l: Listener) {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  },
+};
+
 /* ---------- actions ---------- */
 let counter = 0;
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`;

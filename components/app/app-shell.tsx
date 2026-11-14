@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { Sheets } from "@/components/sheets/host";
 import { FloatingNav } from "./floating-nav";
 import { ReminderNotifier } from "./reminder-notifier";
+import { SyncProvider } from "./sync-provider";
 import { Toast } from "./toast";
 import { UrlActions } from "./url-actions";
 import { UIProvider } from "./ui-provider";
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <FloatingNav />
           <Toast />
           <UrlActions />
+          <SyncProvider />
         </Suspense>
         <Sheets />
         <ReminderNotifier />

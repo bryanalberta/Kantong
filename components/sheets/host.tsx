@@ -10,6 +10,7 @@ import { MoveFunds } from "./move-funds";
 import { ProfileSheet } from "./profile-sheet";
 import { RemindersSheet } from "./reminders-sheet";
 import { SubscriptionSheet } from "./subscription-sheet";
+import { SyncConflictSheet } from "./sync-sheets";
 import { TransactionForm } from "./transaction-form";
 
 type Open = NonNullable<SheetState>;
@@ -36,6 +37,8 @@ function title(s: Open, view: KantongView): string {
       return view.state.mode === "demo" ? "Profil demo" : "Profil";
     case "pengingat":
       return "Pengingat";
+    case "sinkron":
+      return "Pilih data yang dipakai";
   }
 }
 
@@ -61,6 +64,8 @@ function Body({ s, view }: { s: Open; view: KantongView }) {
       return <ProfileSheet view={view} />;
     case "pengingat":
       return <RemindersSheet view={view} />;
+    case "sinkron":
+      return <SyncConflictSheet />;
   }
 }
 

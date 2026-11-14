@@ -17,17 +17,20 @@ Uang bulanan dibagi ke amplop, dan setiap hari kamu cukup melihat satu angka:
 - **Riwayat dan Laporan** per periode, bisa mundur ke bulan sebelumnya.
 - **Kantong Wrapped**: ringkasan bulan lalu bergaya story, dihitung dari data asli, bisa dibagikan sebagai gambar Story 1080×1920.
 - **Pengingat**: tagihan yang jatuh tempo, amplop yang menipis atau terlewati, bulan yang belum ditutup, target yang mendekati tenggat; bisa dikirim sebagai notifikasi perangkat.
+- **Akun dan sinkronisasi** (Supabase): masuk dengan Google atau link email, data pribadi tersinkron antar perangkat dengan penggabungan tiga arah. Opsional: tanpa kunci, semuanya tetap berjalan di perangkat.
 - **Mode demo terpisah** dari data pribadi, tema terang/gelap, dan bisa dipasang di HP (PWA).
 
 ## Stack
 Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · Tailwind CSS 4 · Motion · Lucide · Vitest
 
-Data saat ini disimpan di `localStorage` (local-first) dengan data contoh yang dibangkitkan
-relatif terhadap tanggal hari ini. Integrasi Supabase adalah langkah berikutnya (lihat `docs/PRD.md`).
+Local-first: data disimpan di `localStorage` dan tetap bisa dipakai offline. Bila Supabase diaktifkan
+(lihat `docs/SUPABASE.md`), data pribadi tersinkron ke akun. Data contoh di mode demo dibangkitkan
+relatif terhadap tanggal hari ini.
 
 ## Menjalankan
 ```bash
 pnpm install
+cp .env.example .env.local   # opsional, untuk akun dan sinkronisasi
 pnpm dev          # http://localhost:3000
 pnpm test         # unit test logika uang (lib/money.test.ts)
 pnpm typecheck
@@ -51,6 +54,8 @@ lib/setup.ts          template amplop onboarding dan saran pembagian
 lib/subscriptions.ts  status jatuh tempo langganan
 lib/reminders.ts      daftar pengingat; lib/notify.ts mengirimnya lewat service worker
 lib/wrapped-image.ts  poster Wrapped 9:16 di canvas
-docs/                 PRD dan design system
+lib/sync/             mapping, diff/merge, dan engine sinkron Supabase
+supabase/migrations/  skema database dan row level security
+docs/                 PRD, design system, panduan Supabase
 mockup/               prototipe HTML awal
 ```

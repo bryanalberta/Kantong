@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, RotateCcw, Sparkles, Trash2, UserRound } from "lucide-react";
+import { ArrowLeftRight, LogIn, RotateCcw, Sparkles, Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useUI } from "@/components/app/ui-provider";
@@ -8,6 +8,8 @@ import { ConfirmButton, FieldLabel, Stepper, TextField } from "@/components/ui/f
 import { Button, Segmented } from "@/components/ui/primitives";
 import { baseIncome, formatRp } from "@/lib/money";
 import { actions, useHasPersonal, type KantongView } from "@/lib/store";
+import { supabaseConfigured } from "@/lib/supabase";
+import { AccountSection } from "./sync-sheets";
 
 type Theme = "light" | "dark" | "system";
 function readTheme(): Theme {
@@ -74,6 +76,8 @@ export function ProfileSheet({ view }: { view: KantongView }) {
         </>
       )}
 
+      {!demo && <AccountSection />}
+
       <FieldLabel>Tema</FieldLabel>
       <Segmented<Theme>
         value={theme}
@@ -107,6 +111,11 @@ export function ProfileSheet({ view }: { view: KantongView }) {
             ) : (
               <Button icon={Sparkles} onClick={() => go("/mulai")}>
                 Mulai pakai sendiri
+              </Button>
+            )}
+            {supabaseConfigured && (
+              <Button variant="line" icon={LogIn} onClick={() => go("/masuk")}>
+                Sudah punya akun? Masuk
               </Button>
             )}
             <ConfirmButton

@@ -14,7 +14,14 @@ Selesai, semua local-first (localStorage):
 - Ekspor Wrapped sebagai gambar Story 1080×1920 (`lib/wrapped-image.ts`, canvas, Web Share atau unduh).
 - Pusat pengingat (lonceng → sheet "Pengingat", `lib/reminders.ts`) dan notifikasi perangkat lewat
   `public/sw.js`: dikirim sekali sehari saat aplikasi dibuka (`lib/notify.ts`).
-Belum: Supabase (4), push terjadwal saat aplikasi tertutup (butuh server), cache offline.
+- Supabase (langkah 4): skema + RLS di `supabase/migrations`, login Google/link email di `/masuk`,
+  sinkron dua arah slot pribadi (`lib/sync/`). Aktif hanya bila `.env.local` diisi; lihat
+  `docs/SUPABASE.md`. Tanpa kunci, aplikasi tetap local-first.
+Belum: push terjadwal saat aplikasi tertutup (butuh server function), cache offline.
+
+Aturan sinkron: perubahan data pribadi harus lewat `actions` di `lib/store.ts` supaya terkirim.
+Bila menambah field ke `lib/types.ts`, perbarui juga migrasi baru di `supabase/migrations`,
+`lib/sync/mapping.ts`, dan test-nya.
 
 Model data v2 (`lib/types.ts`): anggaran efektif per periode = `envelope.budget` + jumlah `adjustments`
 di periode itu (pindah, pemasukan, setor, sisa, kembali). Jangan mengubah `envelope.budget` untuk
@@ -34,7 +41,7 @@ Perintah: `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`.
 
 ## Struktur yang diharapkan
 ```
-app/(auth)/masuk               login magic link / Google
+app/masuk                      login magic link / Google (client-side PKCE)
 app/(app)/layout.tsx           FloatingNav (4 tab + FAB catat), Toaster, sheet global
 app/(app)/beranda              angka aman hari ini, garis periode, tumpukan amplop, pengingat, hari ini
 app/(app)/amplop/[id]          detail amplop (layar dorong, nav disembunyikan)
@@ -52,6 +59,7 @@ components/onboarding/         alur /mulai
 components/landing/            CTA landing page
 lib/money.ts                   format Rupiah, ringkas (rb/jt), hitung aman hari ini (dengan unit test)
 supabase/migrations/           skema + RLS
+lib/supabase.ts, lib/sync/     client Supabase, mapping/diff/merge, engine sinkron
 ```
 Setiap layar hanya boleh dirakit dari komponen di `components/ui` dan `components/amplop`.
 Jangan membuat varian baru per layar; tambahkan prop ke komponen yang ada.

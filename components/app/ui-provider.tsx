@@ -13,6 +13,7 @@ export type SheetState =
   | { type: "setor"; goalId?: string }
   | { type: "profil" }
   | { type: "pengingat" }
+  | { type: "sinkron" }
   | null;
 
 export interface ToastState {
