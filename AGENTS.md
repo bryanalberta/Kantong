@@ -6,9 +6,17 @@ Baca dulu sebelum menulis kode:
 - `mockup/index.html` — referensi visual dan interaksi yang sudah disetujui. Bila ragu, samakan dengan mockup.
 
 ## Status (14 Nov 2026)
-Selesai: langkah 1–3, 6, 7 dari "Urutan pengerjaan", dengan data local-first (`lib/store.ts`,
-localStorage + `lib/seed.ts`). Belum: Supabase (4), onboarding (5), ekspor gambar Wrapped 9:16.
-Tombol "Tambah target/langganan", menu amplop, dan pilih periode masih tampilan saja.
+Selesai, semua local-first (localStorage):
+- Langkah 1–3, 5–7: landing page (`/`), onboarding (`/mulai`), semua layar, Wrapped.
+- Kelola amplop (tambah/ubah/hapus = arsip), edit/hapus transaksi, pilih tanggal (7 hari terakhir),
+  nominal cepat, pemasukan tambahan, pindah dana, langganan (tandai dibayar), target + setor,
+  navigasi periode di Riwayat/Laporan, tutup bulan (sisa ke Tabungan), PWA (manifest + ikon).
+Belum: Supabase (4), ekspor gambar Wrapped 9:16, notifikasi push.
+
+Model data v2 (`lib/types.ts`): anggaran efektif per periode = `envelope.budget` + jumlah `adjustments`
+di periode itu (pindah, pemasukan, setor, sisa, kembali). Jangan mengubah `envelope.budget` untuk
+perubahan sekali jalan. Store punya dua slot terpisah: `kantong:v2:demo` dan `kantong:v2:pribadi`;
+setiap aksi di `lib/store.ts` mengembalikan fungsi `undo`.
 
 ## Stack
 Next.js 16 (App Router, `cacheComponents` + `partialPrefetching`) + React 19 + TypeScript strict,
@@ -34,7 +42,11 @@ app/(app)/wrapped/[bulan]      story layar penuh
 components/ui/                 AppBar, IconButton, Card, ListRow, CategoryTile, Chip, Segmented,
                                Button (accent|ink|line|dashed), Badge, Sheet, MoneyDisplay
 components/amplop/             Envelope, EnvelopeStack, Rosette, MiniEnvelope
-components/catat/              QuickAddSheet, Keypad, MoveFundsSheet
+components/sheets/             host (satu-satunya Sheet), transaction-form (catat/edit/pemasukan), move-funds,
+                               envelope-form, subscription-sheet, goal-sheets (target + setor), profile-sheet
+components/ui/form.tsx         TextField, AmountField, Stepper, ColorPicker, IconPicker, OptionRow, ConfirmButton
+components/onboarding/         alur /mulai
+components/landing/            CTA landing page
 lib/money.ts                   format Rupiah, ringkas (rb/jt), hitung aman hari ini (dengan unit test)
 supabase/migrations/           skema + RLS
 ```

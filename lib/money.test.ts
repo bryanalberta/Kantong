@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft, formatRp, formatShort, monthsUntil, periodFor, previousPeriod, safeToday } from "./money";
+import { budgetIn, daysLeft, formatRp, formatShort, leftoverIn, monthsUntil, periodFor, periodKey, previousPeriod, safeToday, shiftPeriod } from "./money";
+import { suggestBudgets, TEMPLATES } from "./setup";
 import type { KantongState } from "./types";
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h);
 
 function state(over: Partial<KantongState> = {}): KantongState {
   return {
-    version: 1,
+    version: 2,
+    mode: "demo",
     profile: { name: "Uji", payday: 1 },
-    income: 1_000_000,
     envelopes: [
       { id: "makan", name: "Makan", icon: "utensils", color: "merah", budget: 600_000, kind: "harian" },
       { id: "transport", name: "Transport", icon: "bus", color: "biru", budget: 300_000, kind: "harian" },
@@ -16,8 +17,11 @@ function state(over: Partial<KantongState> = {}): KantongState {
       { id: "tabungan", name: "Tabungan", icon: "coins", color: "hijau", budget: 50_000, kind: "tabungan" },
     ],
     transactions: [],
+    adjustments: [],
     subscriptions: [],
     goals: [],
+    closedPeriods: [],
+    createdAt: "2026-11-01T00:00:00.000Z",
     ...over,
   };
 }
@@ -101,5 +105,63 @@ describe("monthsUntil", () => {
   it("never returns less than one month", () => {
     expect(monthsUntil(at(2026, 11, 14), "2027-03")).toBe(4);
     expect(monthsUntil(at(2026, 11, 14), "2026-11")).toBe(1);
+  });
+});
+
+const adj = (envelopeId: string, amount: number, d: Date, kind: "pindah" | "pemasukan" = "pindah") => ({
+  id: `${envelopeId}-${amount}-${+d}`,
+  envelopeId,
+  amount,
+  kind,
+  note: "",
+  at: d.toISOString(),
+});
+
+describe("budget adjustments", () => {
+  it("adds extra income and moves to the effective budget of that period only", () => {
+    const s = state({ adjustments: [adj("makan", 170_000, at(2026, 11, 5), "pemasukan"), adj("makan", 999_000, at(2026, 10, 20))] });
+    const makan = s.envelopes[0];
+    expect(budgetIn(s, makan, periodFor(at(2026, 11, 14), 1))).toBe(770_000);
+    // 900.000 + 170.000 = 1.070.000 over 17 days
+    expect(safeToday(s, at(2026, 11, 14))).toBe(Math.floor(1_070_000 / 17));
+  });
+
+  it("a move between two daily envelopes does not change today's allowance", () => {
+    const s = state({ adjustments: [adj("makan", -50_000, at(2026, 11, 9)), adj("transport", 50_000, at(2026, 11, 9))] });
+    expect(safeToday(s, at(2026, 11, 14))).toBe(52_941);
+  });
+
+  it("moving money into savings lowers the daily allowance", () => {
+    const s = state({ adjustments: [adj("makan", -170_000, at(2026, 11, 9)), adj("tabungan", 170_000, at(2026, 11, 9))] });
+    expect(safeToday(s, at(2026, 11, 14))).toBe(Math.floor(730_000 / 17));
+  });
+
+  it("ignores archived envelopes", () => {
+    const s = state();
+    s.envelopes[1] = { ...s.envelopes[1], archived: true };
+    expect(safeToday(s, at(2026, 11, 14))).toBe(Math.floor(600_000 / 17));
+  });
+
+  it("reports what was left in daily envelopes at the end of a period", () => {
+    const s = state({ transactions: [tx("makan", 650_000, at(2026, 10, 10)), tx("transport", 100_000, at(2026, 10, 12))] });
+    const oct = periodFor(at(2026, 10, 15), 1);
+    expect(leftoverIn(s, oct)).toBe(900_000 - 750_000);
+  });
+});
+
+describe("shiftPeriod", () => {
+  it("steps back and forward by whole periods", () => {
+    expect(periodKey(shiftPeriod(at(2026, 11, 14), 1, -1))).toBe("2026-10-01");
+    expect(periodKey(shiftPeriod(at(2026, 11, 14), 1, -12))).toBe("2025-11-01");
+    expect(periodKey(shiftPeriod(at(2026, 11, 14), 25, 1))).toBe("2026-11-25");
+  });
+});
+
+describe("suggestBudgets", () => {
+  it("allocates exactly the income across the default envelopes", () => {
+    const picked = TEMPLATES.filter((t) => t.on);
+    const out = suggestBudgets(3_000_000, picked);
+    expect(Object.values(out).reduce((a, b) => a + b, 0)).toBe(3_000_000);
+    expect(out.makan).toBe(1_200_000);
   });
 });

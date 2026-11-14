@@ -1,5 +1,5 @@
 import { addDays, periodFor, previousPeriod, type Period } from "./money";
-import type { Envelope, Goal, KantongState, Subscription, Transaction } from "./types";
+import type { Adjustment, Envelope, Goal, KantongState, Subscription, Transaction } from "./types";
 
 /**
  * Data contoh yang realistis untuk mahasiswa rantau.
@@ -18,10 +18,10 @@ const ENVELOPES: Envelope[] = [
 ];
 
 const SUBSCRIPTIONS: Subscription[] = [
-  { id: "data", name: "Paket data Telkomsel", amount: 75_000, day: 3, monogram: "T" },
-  { id: "icloud", name: "iCloud+ 50 GB", amount: 15_000, day: 8, monogram: "i" },
-  { id: "spotify", name: "Spotify Premium", amount: 54_990, day: 16, monogram: "S" },
-  { id: "youtube", name: "YouTube Premium", amount: 59_000, day: 21, monogram: "Y" },
+  { id: "data", name: "Paket data Telkomsel", amount: 75_000, day: 3, monogram: "T", envelopeId: "langganan" },
+  { id: "icloud", name: "iCloud+ 50 GB", amount: 15_000, day: 8, monogram: "i", envelopeId: "langganan" },
+  { id: "spotify", name: "Spotify Premium", amount: 54_990, day: 16, monogram: "S", envelopeId: "langganan" },
+  { id: "youtube", name: "YouTube Premium", amount: 59_000, day: 21, monogram: "Y", envelopeId: "langganan" },
 ];
 
 type Item = [note: string, minK: number, maxK: number];
@@ -82,7 +82,7 @@ function generatePeriod(p: Period, until: Date, subs: Subscription[], emptyDayIn
       if (s.day === d.getDate()) {
         const at = new Date(d);
         at.setHours(9, 0, 0, 0);
-        items.push({ envelopeId: "langganan", note: s.name, amount: s.amount, spentAt: at.toISOString() });
+        items.push({ envelopeId: s.envelopeId, note: s.name, amount: s.amount, spentAt: at.toISOString(), subscriptionId: s.id });
       }
     }
     items
@@ -94,6 +94,13 @@ function generatePeriod(p: Period, until: Date, subs: Subscription[], emptyDayIn
 
 function ym(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/** A moment on day `day` of the period at `hour`, or null when that moment is still in the future. */
+function at(p: Period, day: number, hour: number, now: Date): string | null {
+  const d = addDays(p.start, day - 1);
+  d.setHours(hour, 0, 0, 0);
+  return d <= now && d <= p.end ? d.toISOString() : null;
 }
 
 export function createSeed(now: Date): KantongState {
@@ -110,13 +117,28 @@ export function createSeed(now: Date): KantongState {
     ...generatePeriod(current, now, SUBSCRIPTIONS, null),
   ].sort((a, b) => b.spentAt.localeCompare(a.spentAt));
 
+  // A few budget changes this period, so moves, extra income and deposits show up in the demo.
+  const plan: (Omit<Adjustment, "id" | "at"> & { day: number; hour: number })[] = [
+    { day: 2, hour: 10, envelopeId: "tabungan", amount: -300_000, kind: "setor", note: "Setor ke Laptop baru", goalId: "laptop", groupId: "seed-setor" },
+    { day: 6, hour: 16, envelopeId: "makan", amount: 250_000, kind: "pemasukan", note: "Honor asisten praktikum" },
+    { day: 9, hour: 20, envelopeId: "kuliah", amount: -50_000, kind: "pindah", note: "Ke Makan", groupId: "seed-pindah" },
+    { day: 9, hour: 20, envelopeId: "makan", amount: 50_000, kind: "pindah", note: "Dari Kuliah", groupId: "seed-pindah" },
+  ];
+  const adjustments: Adjustment[] = plan.flatMap(({ day, hour, ...a }, i) => {
+    const iso = at(current, day, hour, now);
+    return iso ? [{ ...a, id: `seed-adj-${i}`, at: iso }] : [];
+  });
+
   return {
-    version: 1,
+    version: 2,
+    mode: "demo",
     profile: { name: "Raka", payday },
-    income: ENVELOPES.reduce((s, e) => s + e.budget, 0),
     envelopes: ENVELOPES.map((e) => ({ ...e })),
     transactions,
+    adjustments,
     subscriptions: SUBSCRIPTIONS.map((s) => ({ ...s })),
     goals,
+    closedPeriods: [],
+    createdAt: now.toISOString(),
   };
 }

@@ -14,7 +14,8 @@ import { summarize, type WrappedSummary } from "@/lib/wrapped";
 
 type Slide = { bg: string; body: ReactNode };
 
-function slides(w: WrappedSummary, saving: number): Slide[] {
+function slides(w: WrappedSummary): Slide[] {
+  const saving = w.saving;
   const month = monthName(w.period.start);
   const hours = w.peak.hours;
   const maxH = Math.max(1, ...hours);
@@ -122,8 +123,7 @@ export function WrappedScreen() {
   const close = useCallback(() => (window.history.length > 1 ? router.back() : router.push("/laporan")), [router]);
 
   const summary = view ? summarize(view.state, view.prevPeriod) : null;
-  const saving = view ? view.state.envelopes.filter((e) => e.kind === "tabungan").reduce((s, e) => s + e.budget, 0) : 0;
-  const list = summary ? slides(summary, saving) : [];
+  const list = summary ? slides(summary) : [];
   const last = list.length - 1;
 
   useEffect(() => {

@@ -3,8 +3,14 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 
 export type SheetState =
-  | { type: "catat"; envelopeId?: string }
+  | { type: "catat"; envelopeId?: string; mode?: "keluar" | "masuk" }
+  | { type: "transaksi"; id: string }
+  | { type: "pemasukan"; id: string }
   | { type: "pindah"; fromId: string }
+  | { type: "amplop"; id?: string }
+  | { type: "langganan"; id?: string }
+  | { type: "target"; id?: string }
+  | { type: "setor"; goalId?: string }
   | { type: "profil" }
   | null;
 

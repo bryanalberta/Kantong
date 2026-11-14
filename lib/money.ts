@@ -96,8 +96,52 @@ export function spentIn(state: KantongState, envelopeId: string, p: Period): num
   return s;
 }
 
+/** Envelopes still in use (not deleted). */
+export const activeEnvelopes = (state: KantongState) => state.envelopes.filter((e) => !e.archived);
+
+export const savingsEnvelope = (state: KantongState) => activeEnvelopes(state).find((e) => e.kind === "tabungan");
+
+/** Sum of budget adjustments (moves, extra income, deposits) for an envelope within a period. */
+export function adjustedIn(state: KantongState, envelopeId: string, p: Period): number {
+  let s = 0;
+  for (const a of state.adjustments) if (a.envelopeId === envelopeId && inPeriod(a.at, p)) s += a.amount;
+  return s;
+}
+
+/** Effective budget in a period = base budget + adjustments in that period. */
+export function budgetIn(state: KantongState, env: Envelope, p: Period): number {
+  return env.budget + adjustedIn(state, env.id, p);
+}
+
 export function leftIn(state: KantongState, env: Envelope, p: Period): number {
-  return env.budget - spentIn(state, env.id, p);
+  return budgetIn(state, env, p) - spentIn(state, env.id, p);
+}
+
+/** Monthly allocation: the sum of every active envelope's base budget. */
+export const baseIncome = (state: KantongState) => activeEnvelopes(state).reduce((s, e) => s + e.budget, 0);
+
+/** Extra income recorded in a period. */
+export function extraIncomeIn(state: KantongState, p: Period): number {
+  return state.adjustments.filter((a) => a.kind === "pemasukan" && inPeriod(a.at, p)).reduce((s, a) => s + a.amount, 0);
+}
+
+/** What is left across daily envelopes at the end of a period (negative when overspent). */
+export function leftoverIn(state: KantongState, p: Period): number {
+  return state.envelopes.filter((e) => e.kind === "harian").reduce((s, e) => s + leftIn(state, e, p), 0);
+}
+
+/** Stable key for a period: its start date as YYYY-MM-DD. */
+export function periodKey(p: Period): string {
+  const d = p.start;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The period `offset` steps away from the one containing `now` (negative = earlier). */
+export function shiftPeriod(now: Date, payday: number, offset: number): Period {
+  let p = periodFor(now, payday);
+  for (let i = 0; i > offset; i--) p = previousPeriod(p, payday);
+  for (let i = 0; i < offset; i++) p = periodFor(addDays(p.end, 1), payday);
+  return p;
 }
 
 /** Spending on a calendar day, limited to envelopes of the given kinds. */
@@ -111,7 +155,8 @@ export function spentOnDay(state: KantongState, day: Date, kinds: Envelope["kind
 /**
  * "Aman dipakai hari ini"
  *
- *   sisa_harian   = sisa semua amplop harian di periode ini
+ *   sisa_harian   = sisa semua amplop harian aktif di periode ini
+ *                   (anggaran dasar + pindah dana + pemasukan tambahan − pengeluaran)
  *   awal_hari_ini = sisa_harian + pengeluaran harian hari ini
  *   aman          = floor(awal_hari_ini / hari_tersisa) - pengeluaran harian hari ini
  *
@@ -119,7 +164,7 @@ export function spentOnDay(state: KantongState, day: Date, kinds: Envelope["kind
  */
 export function safeToday(state: KantongState, now: Date): number {
   const p = periodFor(now, state.profile.payday);
-  const pool = state.envelopes.filter((e) => e.kind === "harian").reduce((s, e) => s + leftIn(state, e, p), 0);
+  const pool = activeEnvelopes(state).filter((e) => e.kind === "harian").reduce((s, e) => s + leftIn(state, e, p), 0);
   const today = spentOnDay(state, now);
   return Math.floor((pool + today) / daysLeft(now, p)) - today;
 }
@@ -148,4 +193,23 @@ export function dailyTotals(state: KantongState, p: Period): number[] {
 export function monthsUntil(now: Date, deadline: string): number {
   const [y, m] = deadline.split("-").map(Number);
   return Math.max(1, (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth()));
+}
+
+/** How many periods back the oldest record goes (0 when everything is in the current period). */
+export function earliestOffset(state: KantongState, now: Date): number {
+  const times = [...state.transactions.map((t) => t.spentAt), ...state.adjustments.map((a) => a.at)];
+  if (!times.length) return 0;
+  const oldest = new Date(times.reduce((a, b) => (a < b ? a : b)));
+  let offset = 0;
+  let p = periodFor(now, state.profile.payday);
+  while (oldest < p.start && offset > -120) {
+    p = previousPeriod(p, state.profile.payday);
+    offset--;
+  }
+  return offset;
+}
+
+/** Label for quick-amount chips: 10rb, 250rb, 1 jt. */
+export function formatChip(n: number): string {
+  return n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt` : `${Math.round(n / 1_000)}rb`;
 }

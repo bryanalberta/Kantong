@@ -1,13 +1,16 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
+import { Check, PiggyBank, Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { CSSProperties } from "react";
-import { CategoryIcon, colorVar } from "@/components/ui/icon";
-import { AppBar, Badge, Button, Card, CategoryTile, IconButton, ListRow, Screen, Segmented, SummaryCard, Trend } from "@/components/ui/primitives";
+import { useUI } from "@/components/app/ui-provider";
+import { perMonth } from "@/components/sheets/goal-sheets";
+import { CategoryIcon, Ico, colorVar } from "@/components/ui/icon";
+import { AppBar, Badge, Button, Card, CategoryTile, Empty, IconButton, ListRow, Screen, Segmented, SummaryCard } from "@/components/ui/primitives";
 import { monthYear } from "@/lib/format";
-import { daysBetween, formatRp, formatShort, leftIn, monthsUntil } from "@/lib/money";
+import { formatRp, formatShort, leftIn, savingsEnvelope } from "@/lib/money";
 import { useKantong } from "@/lib/store";
+import { subscriptionStatus } from "@/lib/subscriptions";
 import { ScreenSkeleton } from "./skeleton";
 
 type Tab = "tabungan" | "langganan";
@@ -17,17 +20,30 @@ export function TargetScreen() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const { openSheet } = useUI();
   const tab: Tab = params.get("tab") === "langganan" ? "langganan" : "tabungan";
   if (!view) return <ScreenSkeleton title="Target" />;
   const { state, now, period } = view;
 
   const setTab = (t: Tab) => router.replace(t === "tabungan" ? pathname : `${pathname}?tab=${t}`, { scroll: false });
-  const saving = state.envelopes.find((e) => e.kind === "tabungan");
-  const subsEnv = state.envelopes.find((e) => e.kind === "tetap");
+  const savings = savingsEnvelope(state);
+  const unallocated = savings ? Math.max(0, leftIn(state, savings, period)) : 0;
+  const subsMonthly = state.subscriptions.reduce((s, x) => s + x.amount, 0);
+  const bills = [...state.subscriptions].sort((a, b) => a.day - b.day).map((sub) => ({ sub, status: subscriptionStatus(state, sub, now) }));
+  const paid = bills.filter((b) => b.status.paid).reduce((s, b) => s + b.sub.amount, 0);
 
   return (
     <Screen>
-      <AppBar title="Target" actions={<IconButton label={tab === "tabungan" ? "Tambah target" : "Tambah langganan"} icon={Plus} />} />
+      <AppBar
+        title="Target"
+        actions={
+          <IconButton
+            label={tab === "tabungan" ? "Buat target" : "Tambah langganan"}
+            icon={Plus}
+            onClick={() => openSheet(tab === "tabungan" ? { type: "target" } : { type: "langganan" })}
+          />
+        }
+      />
       <Segmented<Tab>
         value={tab}
         onChange={setTab}
@@ -39,82 +55,114 @@ export function TargetScreen() {
 
       {tab === "tabungan" ? (
         <>
-          <SummaryCard label="Total tabungan" amount={state.goals.reduce((s, g) => s + g.saved, 0)} className="mb-3">
-            {saving && <Trend tone="good" icon={Plus}>{formatRp(saving.budget)} disisihkan bulan ini</Trend>}
+          <SummaryCard label="Total tabungan" amount={state.goals.reduce((s, g) => s + g.saved, 0) + unallocated} className="mb-3">
+            {savings ? (
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-[12.5px] font-medium text-ink-2">
+                  <b className="tnum font-bold text-ink">{formatRp(unallocated)}</b> belum disetor ke target
+                </span>
+                {unallocated > 0 && state.goals.some((g) => g.saved < g.target) && (
+                  <button
+                    type="button"
+                    onClick={() => openSheet({ type: "setor" })}
+                    className="flex h-9 flex-none items-center gap-1.5 rounded-[11px] bg-ink px-3 text-[13px] font-bold text-bg"
+                  >
+                    <Ico icon={PiggyBank} size={16} />
+                    Setor
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="mt-3 text-[12.5px] text-ink-2">Buat amplop Tabungan untuk menyisihkan uang setiap bulan.</p>
+            )}
           </SummaryCard>
-          <div className="grid gap-3">
-            {state.goals.map((g) => {
-              const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-              const perMonth = Math.ceil((g.target - g.saved) / monthsUntil(now, g.deadline) / 10_000) * 10_000;
-              return (
-                <Card key={g.id} className="p-4" style={{ "--c": colorVar(g.color) } as CSSProperties}>
-                  <div className="flex items-center gap-3">
-                    <span className="tile">
-                      <CategoryIcon name={g.icon} />
-                    </span>
-                    <span className="min-w-0 flex-1 leading-[1.3]">
-                      <b className="block text-[14.5px] font-semibold">{g.name}</b>
-                      <small className="text-[12.5px] font-medium text-ink-2">Target {monthYear(g.deadline)}</small>
-                    </span>
-                    <span className="tnum text-[15px] font-extrabold tracking-[-0.01em]">{pct}%</span>
-                  </div>
-                  <div className="mt-4 h-2 overflow-hidden rounded bg-surface-2">
-                    <i className="block h-full rounded" style={{ width: `${pct}%`, background: "var(--c)" }} />
-                  </div>
-                  <div className="mt-2.5 flex justify-between text-[12.5px] font-medium text-ink-2">
-                    <span>
-                      <b className="tnum font-bold text-ink">{formatRp(g.saved)}</b> dari {formatShort(g.target)}
-                    </span>
-                    <span>{pct >= 100 ? "Tercapai" : `${formatShort(perMonth)} per bulan`}</span>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-          <Button variant="dashed" icon={Plus} className="mt-3">Tambah target</Button>
+
+          {state.goals.length ? (
+            <div className="grid gap-3">
+              {state.goals.map((g) => {
+                const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => openSheet({ type: "target", id: g.id })}
+                    className="rounded-lg border border-line bg-surface p-4 text-left shadow-soft transition-colors hover:border-ink-3"
+                    style={{ "--c": colorVar(g.color) } as CSSProperties}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="tile">
+                        <CategoryIcon name={g.icon} />
+                      </span>
+                      <span className="min-w-0 flex-1 leading-[1.3]">
+                        <b className="block text-[14.5px] font-semibold">{g.name}</b>
+                        <small className="text-[12.5px] font-medium text-ink-2">Target {monthYear(g.deadline)}</small>
+                      </span>
+                      {pct >= 100 ? (
+                        <Badge tone="ok" icon={Check}>
+                          Tercapai
+                        </Badge>
+                      ) : (
+                        <span className="tnum text-[15px] font-extrabold tracking-[-0.01em]">{pct}%</span>
+                      )}
+                    </div>
+                    <div className="mt-4 h-2 overflow-hidden rounded bg-surface-2">
+                      <i className="block h-full rounded" style={{ width: `${pct}%`, background: "var(--c)" }} />
+                    </div>
+                    <div className="mt-2.5 flex justify-between text-[12.5px] font-medium text-ink-2">
+                      <span>
+                        <b className="tnum font-bold text-ink">{formatRp(g.saved)}</b> dari {formatShort(g.target)}
+                      </span>
+                      <span>{pct >= 100 ? "Siap dipakai" : `${formatShort(perMonth(g, now))} per bulan`}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <Card>
+              <Empty>Belum ada target. Tentukan satu hal yang ingin kamu beli atau siapkan.</Empty>
+            </Card>
+          )}
+          <Button variant="dashed" icon={Plus} className="mt-3" onClick={() => openSheet({ type: "target" })}>
+            Buat target
+          </Button>
         </>
       ) : (
         <>
-          <SummaryCard label="Langganan per bulan" amount={state.subscriptions.reduce((s, x) => s + x.amount, 0)} className="mb-3">
-            {subsEnv && (
-              <div className="mt-3 flex justify-between text-[12.5px] font-medium text-ink-2">
-                <span>Amplop {subsEnv.name}</span>
-                <span>
-                  <b className="tnum font-bold text-ink">{formatRp(leftIn(state, subsEnv, period))}</b> tersisa
-                </span>
-              </div>
-            )}
+          <SummaryCard label="Langganan per bulan" amount={subsMonthly} className="mb-3">
+            <div className="mt-3 flex justify-between text-[12.5px] font-medium text-ink-2">
+              <span>
+                Terbayar <b className="tnum font-bold text-ink">{formatRp(paid)}</b>
+              </span>
+              <span>
+                Belum <b className="tnum font-bold text-ink">{formatRp(subsMonthly - paid)}</b>
+              </span>
+            </div>
           </SummaryCard>
           <Card>
-            {[...state.subscriptions]
-              .sort((a, b) => a.day - b.day)
-              .map((s) => {
-                const paid = state.transactions.some(
-                  (t) => t.envelopeId === subsEnv?.id && t.note === s.name && new Date(t.spentAt) >= period.start,
-                );
-                const due = new Date(now.getFullYear(), now.getMonth(), s.day);
-                const inDays = daysBetween(now, due);
-                return (
-                  <ListRow
-                    key={s.id}
-                    lead={<CategoryTile monogram={s.monogram} />}
-                    title={s.name}
-                    subtitle={`Setiap tanggal ${s.day}`}
-                    end={formatRp(s.amount)}
-                    endSub={
-                      paid ? (
-                        <Badge tone="ok" icon={Check}>Terbayar</Badge>
-                      ) : inDays <= 0 ? (
-                        <Badge tone="soon">Hari ini</Badge>
-                      ) : (
-                        <Badge tone={inDays <= 3 ? "soon" : "neutral"}>{inDays} hari lagi</Badge>
-                      )
-                    }
-                  />
-                );
-              })}
+            {bills.length ? (
+              bills.map(({ sub, status }) => (
+                <ListRow
+                  key={sub.id}
+                  onClick={() => openSheet({ type: "langganan", id: sub.id })}
+                  lead={<CategoryTile monogram={sub.monogram} />}
+                  title={sub.name}
+                  subtitle={`Setiap tanggal ${sub.day}`}
+                  end={formatRp(sub.amount)}
+                  endSub={
+                    <Badge tone={status.tone} icon={status.paid ? Check : undefined}>
+                      {status.label}
+                    </Badge>
+                  }
+                />
+              ))
+            ) : (
+              <Empty>Belum ada langganan. Catat tagihan rutin supaya tidak ada yang terlewat.</Empty>
+            )}
           </Card>
-          <Button variant="dashed" icon={Plus} className="mt-3">Tambah langganan</Button>
+          <Button variant="dashed" icon={Plus} className="mt-3" onClick={() => openSheet({ type: "langganan" })}>
+            Tambah langganan
+          </Button>
         </>
       )}
     </Screen>

@@ -25,3 +25,13 @@ export function greeting(d: Date): string {
   if (h < 18) return "Selamat sore";
   return "Selamat malam";
 }
+
+/** "Hari ini", "Kemarin", or "Kam 12" — for compact date choices. */
+export function relativeDay(d: Date, now: Date): string {
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const diff = Math.round((b - a) / 86_400_000);
+  if (diff === 0) return "Hari ini";
+  if (diff === 1) return "Kemarin";
+  return `${HARI[d.getDay()].slice(0, 3)} ${d.getDate()}`;
+}

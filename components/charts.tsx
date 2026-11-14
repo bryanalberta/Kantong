@@ -5,7 +5,19 @@ import { colorVar } from "@/components/ui/icon";
 import { cx } from "@/components/ui/primitives";
 
 /** Daily spending for the whole period: past days, today (merah), future stubs, dashed average. */
-export function DailyBars({ totals, todayIndex, start, end }: { totals: number[]; todayIndex: number; start: Date; end: Date }) {
+export function DailyBars({
+  totals,
+  todayIndex,
+  start,
+  end,
+  highlightToday = true,
+}: {
+  totals: number[];
+  todayIndex: number;
+  start: Date;
+  end: Date;
+  highlightToday?: boolean;
+}) {
   const past = totals.slice(0, todayIndex + 1);
   const max = Math.max(1, ...past);
   const avg = past.reduce((s, v) => s + v, 0) / Math.max(1, past.length);
@@ -17,7 +29,7 @@ export function DailyBars({ totals, todayIndex, start, end }: { totals: number[]
             key={i}
             className={cx(
               "min-h-[3px] flex-1 rounded-t-[3px] rounded-b-[1px]",
-              i === todayIndex ? "bg-merah" : i > todayIndex ? "bg-surface-2" : "bg-ink/18",
+              i === todayIndex && highlightToday ? "bg-merah" : i > todayIndex ? "bg-surface-2" : "bg-ink/18",
             )}
             style={{ height: i > todayIndex ? "6%" : `${Math.max(4, (v / max) * 100)}%` }}
           />

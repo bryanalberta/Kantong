@@ -5,15 +5,18 @@ Uang bulanan dibagi ke amplop, dan setiap hari kamu cukup melihat satu angka:
 **berapa yang aman dipakai hari ini**.
 
 ## Fitur
-- **Beranda**: angka aman hari ini (dihitung ulang setiap transaksi), garis periode sampai kiriman berikutnya, tumpukan amplop, pengingat langganan, transaksi hari ini.
-- **Catat dalam 2 tap**: keypad, pilih amplop, simpan, dengan tombol Urungkan selama 5 detik.
-- **Detail amplop**: sisa, rata-rata per hari, jatah per hari, transaksi per amplop.
+- **Landing page** dengan dua jalur: *Coba demo* (data contoh) dan *Mulai pakai sendiri*.
+- **Onboarding 4 langkah**: nama, uang bulanan dan tanggal kiriman, pilih amplop, bagi uang (dengan saran otomatis).
+- **Beranda**: angka aman hari ini, garis periode, tumpukan amplop, pengingat tagihan, transaksi hari ini, dan kartu tutup bulan.
+- **Catat**: pengeluaran atau pemasukan tambahan, nominal cepat (10rb, 15rb, 25rb), pilih tanggal, Urungkan 5 detik.
+- **Edit dan hapus** setiap transaksi dan pemasukan.
+- **Kelola amplop**: tambah, ubah nama/anggaran/warna/ikon, hapus (riwayat tetap tersimpan).
 - **Pindah dana** antar amplop.
-- **Riwayat**: grafik harian, pencarian, filter per amplop.
-- **Target**: progres tabungan dan status tagihan langganan.
-- **Laporan**: komposisi pengeluaran dan perbandingan dengan bulan lalu.
-- **Kantong Wrapped**: ringkasan bulan lalu bergaya Story, dihitung dari data asli (streak, amplop yang paling cepat habis, jam jajan favorit, hari paling hemat).
-- Tema terang dan gelap, mobile-first, menghormati `prefers-reduced-motion`.
+- **Langganan**: tagihan per bulan, status jatuh tempo, tandai sudah dibayar.
+- **Target tabungan**: buat target, setor dari tabungan bulan ini, lihat kebutuhan per bulan.
+- **Riwayat dan Laporan** per periode, bisa mundur ke bulan sebelumnya.
+- **Kantong Wrapped**: ringkasan bulan lalu bergaya story, dihitung dari data asli.
+- **Mode demo terpisah** dari data pribadi, tema terang/gelap, dan bisa dipasang di HP (PWA).
 
 ## Stack
 Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · Tailwind CSS 4 · Motion · Lucide · Vitest
@@ -36,12 +39,15 @@ pnpm build
 app/(app)/            route: beranda, riwayat, target, laporan, amplop/[id], wrapped
 components/ui/        primitif bersama (AppBar, Card, ListRow, Chip, Button, Sheet, ...)
 components/amplop/    Envelope, EnvelopeHero, MiniEnvelope
-components/catat/     sheet Catat, Pindah dana, Profil
+components/sheets/    semua bottom sheet (catat, edit, pindah dana, amplop, langganan, target, profil)
+components/onboarding alur /mulai
 components/screens/   satu file per layar
 lib/money.ts          format Rupiah, periode, rumus "aman dipakai hari ini"
 lib/seed.ts           data contoh deterministik
 lib/wrapped.ts        ringkasan bulanan
-lib/store.ts          store local-first (useSyncExternalStore)
+lib/store.ts          store local-first, slot demo dan pribadi, undo per aksi
+lib/setup.ts          template amplop onboarding dan saran pembagian
+lib/subscriptions.ts  status jatuh tempo langganan
 docs/                 PRD dan design system
 mockup/               prototipe HTML awal
 ```

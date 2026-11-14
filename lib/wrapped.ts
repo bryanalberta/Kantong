@@ -1,4 +1,4 @@
-import { addDays, daysBetween, inPeriod, periodLength, type Period } from "./money";
+import { addDays, baseIncome, budgetIn, daysBetween, extraIncomeIn, inPeriod, periodLength, type Period } from "./money";
 import type { Envelope, KantongState } from "./types";
 
 export interface WrappedSummary {
@@ -8,6 +8,8 @@ export interface WrappedSummary {
   days: number;
   total: number;
   income: number;
+  /** Planned savings set aside at the start of the period. */
+  saving: number;
   left: number;
   /** Envelope that ran out first, and on which date. */
   firstEmpty: { envelope: Envelope; date: Date } | null;
@@ -38,8 +40,8 @@ export function summarize(state: KantongState, p: Period): WrappedSummary | null
   // totals
   const spendable = new Set(state.envelopes.filter((e) => e.kind !== "tabungan").map((e) => e.id));
   const total = txs.filter((t) => spendable.has(t.envelopeId)).reduce((s, t) => s + t.amount, 0);
-  const income = state.income;
-  const saving = state.envelopes.filter((e) => e.kind === "tabungan").reduce((s, e) => s + e.budget, 0);
+  const income = baseIncome(state) + extraIncomeIn(state, p);
+  const saving = state.envelopes.filter((e) => e.kind === "tabungan" && !e.archived).reduce((s, e) => s + e.budget, 0);
   const left = income - saving - total;
 
   // first envelope to run out
@@ -49,7 +51,7 @@ export function summarize(state: KantongState, p: Period): WrappedSummary | null
     let acc = 0;
     for (const t of sorted) {
       acc += t.amount;
-      if (acc >= env.budget) {
+      if (acc >= budgetIn(state, env, p)) {
         const date = new Date(t.spentAt);
         if (!firstEmpty || date < firstEmpty.date) firstEmpty = { envelope: env, date };
         break;
@@ -83,6 +85,7 @@ export function summarize(state: KantongState, p: Period): WrappedSummary | null
     days,
     total,
     income,
+    saving,
     left,
     firstEmpty,
     peak,

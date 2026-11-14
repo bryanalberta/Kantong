@@ -52,15 +52,19 @@ Buka app → Beranda ("Aman dipakai hari ini Rp42.500")
 ```
 
 ## Model data (Supabase / Postgres)
+Mengikuti model local-first v2 di `lib/types.ts`, supaya migrasi ke Supabase tinggal memindahkan data.
 ```
-profiles      (id, name, payday_day int, currency 'IDR', created_at)
-periods       (id, user_id, start_date, end_date, income bigint)
-envelopes     (id, user_id, period_id, name, color, budget bigint, sort int, is_saving bool)
-transactions  (id, user_id, envelope_id, amount bigint, note, spent_at timestamptz, created_at)
-transfers     (id, user_id, from_envelope, to_envelope, amount bigint, created_at)
-subscriptions (id, user_id, name, amount bigint, due_day int, envelope_id)
-goals         (id, user_id, name, target bigint, saved bigint, deadline date)
+profiles       (id, name, payday int, created_at)
+envelopes      (id, user_id, name, icon, color, kind 'harian'|'tetap'|'tabungan', budget bigint, archived bool, sort int)
+transactions   (id, user_id, envelope_id, amount bigint, note, spent_at timestamptz, subscription_id null)
+adjustments    (id, user_id, envelope_id, amount bigint, kind 'pindah'|'pemasukan'|'setor'|'sisa'|'kembali',
+                note, at timestamptz, group_id null, goal_id null)
+subscriptions  (id, user_id, envelope_id, name, amount bigint, day int, monogram)
+goals          (id, user_id, name, icon, color, target bigint, saved bigint, deadline date)
+closed_periods (user_id, period_start date)
 ```
+- Anggaran efektif amplop di satu periode = `budget` + jumlah `adjustments` di periode itu.
+- Pindah dana = dua baris `adjustments` dengan `group_id` yang sama (minus dan plus).
 - Semua nominal disimpan sebagai **bigint rupiah** (tanpa desimal).
 - Row Level Security: setiap tabel `user_id = auth.uid()`.
 

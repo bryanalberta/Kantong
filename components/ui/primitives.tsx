@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft as ChevronLeftIcon, type LucideIcon } from "lucide-react";
+import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { formatDigits } from "@/lib/money";
@@ -33,6 +33,16 @@ export function PushBar({ title, onBack, actions }: { title: string; onBack: () 
       <span className="text-center text-[17px] font-bold tracking-[-0.01em]">{title}</span>
       {actions ?? <span />}
     </header>
+  );
+}
+
+/** Previous/next period buttons for an AppBar. */
+export function PeriodNav({ offset, min, onChange }: { offset: number; min: number; onChange: (o: number) => void }) {
+  return (
+    <>
+      <IconButton label="Periode sebelumnya" icon={ChevronLeftIcon} disabled={offset <= min} onClick={() => onChange(offset - 1)} />
+      <IconButton label="Periode berikutnya" icon={ChevronRightIcon} disabled={offset >= 0} onClick={() => onChange(offset + 1)} />
+    </>
   );
 }
 
