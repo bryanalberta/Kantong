@@ -21,7 +21,8 @@ export function getSupabase(): SupabaseClient | null {
       flowType: "pkce",
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
+      // /masuk exchanges the code itself so it can show errors (see components/auth/sign-in.tsx).
+      detectSessionInUrl: false,
       storageKey: "kantong:auth",
     },
   });

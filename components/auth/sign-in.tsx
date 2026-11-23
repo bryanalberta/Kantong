@@ -1,8 +1,8 @@
 "use client";
 
-import { Cloud, Mail, MailCheck, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react";
+import { Cloud, LoaderCircle, Mail, MailCheck, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { FieldError, TextField } from "@/components/ui/form";
 import { Ico } from "@/components/ui/icon";
 import { Button, PushBar } from "@/components/ui/primitives";
@@ -16,6 +16,16 @@ const BENEFITS: { icon: LucideIcon; text: string }[] = [
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** True while the page was opened from a magic link or OAuth return (`?code=`). False on the server. */
+const noop = () => () => {};
+const useArrivedWithCode = () => useSyncExternalStore(noop, () => new URLSearchParams(window.location.search).has("code"), () => false);
+
+function explain(message: string): string {
+  if (/verifier/i.test(message)) return "Link ini dibuka di browser yang berbeda dari tempat kamu memintanya. Minta link baru, lalu buka di browser yang sama.";
+  if (/expired|invalid|used/i.test(message)) return "Link masuk sudah kedaluwarsa atau sudah pernah dipakai. Minta link baru di bawah.";
+  return "Gagal masuk. Coba minta link baru.";
+}
+
 export function SignIn() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -24,27 +34,50 @@ export function SignIn() {
   const [error, setError] = useState("");
   const [googleOn, setGoogleOn] = useState(false);
 
-  // Returning from a magic link or Google: supabase-js exchanges the code in the URL on its own.
+  const arrivedWithCode = useArrivedWithCode();
+  const [exchangeDone, setExchangeDone] = useState(false);
+  const exchanging = arrivedWithCode && !exchangeDone;
+
+  // Returning from a magic link or Google: trade the one-time `?code=` for a session ourselves,
+  // so a failure shows a clear message instead of silently leaving the form on screen.
   useEffect(() => {
     const sb = getSupabase();
     if (!sb) return;
-    sb.auth.getSession().then(({ data }) => {
+    let alive = true;
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get("code");
+    const errorDescription = url.searchParams.get("error_description") ?? new URLSearchParams(url.hash.slice(1)).get("error_description");
+
+    (async () => {
+      if (code) {
+        const { error: e } = await sb.auth.exchangeCodeForSession(code);
+        window.history.replaceState(null, "", "/masuk");
+        if (!alive) return;
+        if (!e) return router.replace("/beranda");
+        // The code may already have been used by another tab; an existing session still counts.
+        const { data } = await sb.auth.getSession();
+        if (data.session) return router.replace("/beranda");
+        setSent(null);
+        setError(explain(e.message));
+        setExchangeDone(true);
+        return;
+      }
+      const { data } = await sb.auth.getSession();
+      if (!alive) return;
       if (data.session) return router.replace("/beranda");
-      const params = new URLSearchParams(window.location.search + window.location.hash.replace("#", "&"));
-      const message = params.get("error_description");
-      if (message) setError(message.includes("expired") ? "Link masuk sudah kedaluwarsa. Minta link baru di bawah." : "Gagal masuk. Coba lagi.");
-    });
+      if (errorDescription) setError(explain(errorDescription));
+    })();
+
     // Only offer Google when the provider is enabled in this Supabase project.
     fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
       headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "" },
     })
       .then((r) => r.json())
-      .then((s: { external?: { google?: boolean } }) => setGoogleOn(!!s.external?.google))
-      .catch(() => setGoogleOn(false));
-    const { data } = sb.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN") router.replace("/beranda");
-    });
-    return () => data.subscription.unsubscribe();
+      .then((st: { external?: { google?: boolean } }) => alive && setGoogleOn(!!st.external?.google))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [router]);
 
   const sendLink = async () => {
@@ -76,7 +109,13 @@ export function SignIn() {
       <main className="px-5 pb-16 pt-[calc(env(safe-area-inset-top)+20px)]">
         <PushBar title="Akun" onBack={() => (window.history.length > 1 ? router.back() : router.push("/"))} />
 
-        {!supabaseConfigured ? (
+        {exchanging ? (
+          <div className="mt-16 flex flex-col items-center text-center" role="status" aria-live="polite">
+            <Ico icon={LoaderCircle} size={28} className="animate-spin text-ink-3" />
+            <h1 className="mt-5 text-[22px] font-extrabold tracking-[-0.03em]">Sedang masuk…</h1>
+            <p className="mt-2 text-[14px] text-ink-2">Menyiapkan akun dan menyinkronkan datamu.</p>
+          </div>
+        ) : !supabaseConfigured ? (
           <>
             <h1 className="mt-4 text-[28px] font-extrabold leading-tight tracking-[-0.035em]">Akun belum tersedia</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
