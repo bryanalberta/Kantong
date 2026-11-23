@@ -22,6 +22,7 @@ export function SignIn() {
   const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState("");
+  const [googleOn, setGoogleOn] = useState(false);
 
   // Returning from a magic link or Google: supabase-js exchanges the code in the URL on its own.
   useEffect(() => {
@@ -33,6 +34,13 @@ export function SignIn() {
       const message = params.get("error_description");
       if (message) setError(message.includes("expired") ? "Link masuk sudah kedaluwarsa. Minta link baru di bawah." : "Gagal masuk. Coba lagi.");
     });
+    // Only offer Google when the provider is enabled in this Supabase project.
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "" },
+    })
+      .then((r) => r.json())
+      .then((s: { external?: { google?: boolean } }) => setGoogleOn(!!s.external?.google))
+      .catch(() => setGoogleOn(false));
     const { data } = sb.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN") router.replace("/beranda");
     });
@@ -113,15 +121,20 @@ export function SignIn() {
               ))}
             </ul>
 
-            <Button variant="line" className="mt-8" disabled={!!busy} onClick={google}>
-              {busy === "google" ? "Membuka Google…" : "Lanjutkan dengan Google"}
-            </Button>
-
-            <div className="my-5 flex items-center gap-3 text-xs font-semibold text-ink-3" aria-hidden>
-              <span className="h-px flex-1 bg-line" />
-              atau
-              <span className="h-px flex-1 bg-line" />
-            </div>
+            {googleOn ? (
+              <>
+                <Button variant="line" className="mt-8" disabled={!!busy} onClick={google}>
+                  {busy === "google" ? "Membuka Google…" : "Lanjutkan dengan Google"}
+                </Button>
+                <div className="my-5 flex items-center gap-3 text-xs font-semibold text-ink-3" aria-hidden>
+                  <span className="h-px flex-1 bg-line" />
+                  atau
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+              </>
+            ) : (
+              <div className="mt-6" />
+            )}
 
             <form
               onSubmit={(e) => {
