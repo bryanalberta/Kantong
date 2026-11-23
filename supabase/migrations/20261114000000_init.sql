@@ -128,6 +128,8 @@ begin
       t || '_updated_at', t
     );
     execute format('alter table public.%I enable row level security', t);
+    -- explicit, in case the project does not grant new tables to the Data API automatically
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format(
       'create policy "Users manage their own rows" on public.%I for all to authenticated
          using ((select auth.uid()) = user_id)
