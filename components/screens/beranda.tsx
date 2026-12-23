@@ -120,7 +120,7 @@ export function BerandaScreen() {
       </section>
 
       {showClose && (
-        <Card className="promo-surface mt-7 border-0 p-5">
+        <div className="promo-surface mt-7 overflow-hidden rounded-lg p-5">
           <small className="relative text-[13px] font-semibold opacity-70">{prevMonth} sudah selesai</small>
           <h3 className="relative mt-1.5 text-xl font-extrabold leading-snug tracking-[-0.025em]">
             {prevLeft > 0 ? `Ada sisa ${formatRp(prevLeft)} dari amplop harian.` : `Amplop harian lewat ${formatRp(-prevLeft)}.`}
@@ -138,7 +138,7 @@ export function BerandaScreen() {
               {prevLeft > 0 && savings ? "Tutup tanpa memindah" : "Tutup bulan"}
             </button>
           </div>
-        </Card>
+        </div>
       )}
 
       <SectionHeader title="Amplop" aside={<span className="tnum">Sisa {formatRp(totalLeft)}</span>} />
