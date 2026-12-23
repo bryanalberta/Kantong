@@ -140,8 +140,9 @@ export function SignIn() {
             </p>
             {process.env.NODE_ENV === "development" && (
               <p className="mt-4 rounded-md bg-surface-2 p-3.5 text-[13px] leading-relaxed text-ink-2">
-                Untuk developer: isi <code className="font-semibold text-ink">NEXT_PUBLIC_SUPABASE_URL</code> dan{" "}
-                <code className="font-semibold text-ink">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> di <code className="font-semibold text-ink">.env.local</code>, lalu jalankan ulang server. Lihat docs/SUPABASE.md.
+                Untuk developer: isi <code className="font-semibold text-ink">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
+                <code className="font-semibold text-ink">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>, dan{" "}
+                <code className="font-semibold text-ink">NEXT_PUBLIC_ACCOUNTS=on</code> di <code className="font-semibold text-ink">.env.local</code>, lalu jalankan ulang server. Lihat docs/SUPABASE.md.
               </p>
             )}
             <Button className="mt-6" onClick={() => router.push("/beranda")}>

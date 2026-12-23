@@ -10,7 +10,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export const supabaseConfigured = Boolean(url && key);
+/** Accounts are opt-in: the keys alone are not enough, so a half-finished setup never shows a broken sign-in. */
+export const supabaseConfigured = Boolean(url && key) && process.env.NEXT_PUBLIC_ACCOUNTS === "on";
 
 let client: SupabaseClient | null = null;
 

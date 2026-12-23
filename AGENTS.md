@@ -15,7 +15,7 @@ Selesai, semua local-first (localStorage):
 - Pusat pengingat (lonceng → sheet "Pengingat", `lib/reminders.ts`) dan notifikasi perangkat lewat
   `public/sw.js`: dikirim sekali sehari saat aplikasi dibuka (`lib/notify.ts`).
 - Supabase (langkah 4): skema + RLS di `supabase/migrations`, login Google/link email di `/masuk`,
-  sinkron dua arah slot pribadi (`lib/sync/`). Aktif hanya bila `.env.local` diisi; lihat
+  sinkron dua arah slot pribadi (`lib/sync/`). Aktif hanya bila `.env.local` diisi dan `NEXT_PUBLIC_ACCOUNTS=on`; lihat
   `docs/SUPABASE.md`. Tanpa kunci, aplikasi tetap local-first.
 - Saldo awal bila mulai di tengah periode (`splitRemaining` di `lib/setup.ts`), disimpan sebagai penyesuaian
   `pindah` tanpa pasangan. Cadangan file (`lib/backup.ts`). Data demo dibuat ulang setelah 3 hari.

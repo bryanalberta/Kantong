@@ -23,7 +23,11 @@ Salin `.env.example` menjadi `.env.local`, lalu isi:
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_ACCOUNTS=on
 ```
+
+`NEXT_PUBLIC_ACCOUNTS=on` adalah sakelar login. Tanpa nilai itu, login dan sinkronisasi tidak tampil
+walaupun kuncinya sudah diisi. Nyalakan setelah langkah 2 dan 4 selesai.
 
 Jalankan ulang `pnpm dev`. Nilai `NEXT_PUBLIC_*` ditanam saat build, jadi untuk Vercel isi juga di
 *Project Settings → Environment Variables* lalu deploy ulang.
