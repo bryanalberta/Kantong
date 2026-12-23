@@ -6,6 +6,8 @@ Aplikasi keuangan pribadi dengan sistem amplop untuk mahasiswa dan first jobber 
 Uang bulanan dibagi ke amplop, dan setiap hari kamu cukup melihat satu angka:
 **berapa yang aman dipakai hari ini**.
 
+**[Coba demo](https://kantong-kappa.vercel.app)** (tanpa daftar akun, paling enak dibuka di HP)
+
 ## Kenapa dibuat
 Aplikasi keuangan biasanya menjawab "uangku habis ke mana?" setelah uangnya habis. Kantong menjawab
 pertanyaan sebelum jajan: "hari ini masih boleh berapa?"
