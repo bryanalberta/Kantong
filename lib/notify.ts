@@ -27,8 +27,12 @@ export function readNotifyState(): NotifyState {
   }
 }
 
-async function registration() {
-  return navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready);
+/**
+ * Registers the service worker. In production it also keeps a copy of the app for offline use;
+ * in development that is off, so edited files never come from an old cache.
+ */
+export async function registerWorker() {
+  return navigator.serviceWorker.register(process.env.NODE_ENV === "production" ? "/sw.js?offline" : "/sw.js").then(() => navigator.serviceWorker.ready);
 }
 
 export async function enableNotifications(): Promise<NotifyState> {
@@ -38,7 +42,7 @@ export async function enableNotifications(): Promise<NotifyState> {
   try {
     localStorage.setItem(PREF, "1");
   } catch {}
-  const reg = await registration();
+  const reg = await registerWorker();
   await reg.showNotification("Pengingat Kantong aktif", {
     body: "Kami akan mengingatkan tagihan dan amplop yang menipis saat kamu membuka Kantong.",
     icon: "/pwa-192.png",
@@ -55,7 +59,8 @@ export function disableNotifications(): NotifyState {
   return readNotifyState();
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Local calendar day (toISOString would switch days at 07.00 in Jakarta). */
+const today = () => new Date().toDateString();
 
 /** Shows today's urgent reminders that have not been shown yet. Safe to call on every app open. */
 export async function deliverReminders(reminders: Reminder[], urlFor: (r: Reminder) => string) {
@@ -67,7 +72,7 @@ export async function deliverReminders(reminders: Reminder[], urlFor: (r: Remind
   } catch {}
   const fresh = reminders.filter((r) => r.tone === "urgent" && !sent.ids.includes(r.id));
   if (!fresh.length) return;
-  const reg = await registration();
+  const reg = await registerWorker();
   for (const r of fresh) {
     await reg.showNotification(r.title, { body: r.body, icon: "/pwa-192.png", badge: "/pwa-192.png", tag: r.id, data: { url: urlFor(r) } });
     sent.ids.push(r.id);

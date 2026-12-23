@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { MiniEnvelope } from "@/components/amplop/envelope";
 import { useUI } from "@/components/app/ui-provider";
-import { FieldLabel } from "@/components/ui/form";
-import { Button, CategoryTile, Chip, Money } from "@/components/ui/primitives";
+import { AmountField, FieldError, FieldLabel } from "@/components/ui/form";
+import { Button, CategoryTile, Chip } from "@/components/ui/primitives";
 import { activeEnvelopes, formatChip, formatRp, leftIn } from "@/lib/money";
 import { actions, type KantongView } from "@/lib/store";
 
@@ -42,8 +42,7 @@ export function MoveFunds({ view, fromId }: { view: KantongView; fromId: string 
           <MiniEnvelope key={e.id} env={e} left={leftIn(state, e, period)} selected={e.id === toId} onSelect={() => setToId(e.id)} />
         ))}
       </div>
-      <FieldLabel>Nominal</FieldLabel>
-      <Money value={amount} className="text-[50px]" />
+      <AmountField label="Nominal" value={amount} onChange={setAmount} />
       <div className="mt-3.5 flex flex-wrap gap-2">
         {presets.map((v) => (
           <Chip key={v} pressed={amount === v} disabled={v > available} onClick={() => setAmount(v)}>
@@ -54,7 +53,8 @@ export function MoveFunds({ view, fromId }: { view: KantongView; fromId: string 
           Semua sisa
         </Chip>
       </div>
-      <Button className="mt-5" disabled={!amount || !to || amount > available} onClick={move}>
+      <FieldError>{amount > available && available > 0 ? `${from.name} tinggal ${formatRp(available)}.` : null}</FieldError>
+      <Button disabled={!amount || !to || amount > available} onClick={move}>
         {available === 0 ? "Amplop ini sudah kosong" : to ? `Pindahkan ${formatRp(amount)} ke ${to.name}` : "Pilih amplop tujuan"}
       </Button>
     </>

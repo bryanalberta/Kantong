@@ -1,4 +1,4 @@
-import { addDays, periodFor, previousPeriod, type Period } from "./money";
+import { addDays, daysBetween, periodFor, previousPeriod, type Period } from "./money";
 import type { Adjustment, Envelope, Goal, KantongState, Subscription, Transaction } from "./types";
 
 /**
@@ -101,6 +101,12 @@ function at(p: Period, day: number, hour: number, now: Date): string | null {
   const d = addDays(p.start, day - 1);
   d.setHours(hour, 0, 0, 0);
   return d <= now && d <= p.end ? d.toISOString() : null;
+}
+
+/** Sample data goes stale: after three days, or in a new month, the demo is generated again. */
+export function seedExpired(createdAt: string, now: Date): boolean {
+  const made = new Date(createdAt);
+  return !(daysBetween(made, now) < 3 && made.getMonth() === now.getMonth());
 }
 
 export function createSeed(now: Date): KantongState {

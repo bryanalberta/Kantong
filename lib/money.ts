@@ -165,7 +165,7 @@ export function spentOnDay(state: KantongState, day: Date, kinds: Envelope["kind
 export function safeToday(state: KantongState, now: Date): number {
   const p = periodFor(now, state.profile.payday);
   const pool = activeEnvelopes(state).filter((e) => e.kind === "harian").reduce((s, e) => s + leftIn(state, e, p), 0);
-  const today = spentOnDay(state, now);
+  const today = spentOnDay({ ...state, envelopes: activeEnvelopes(state) }, now);
   return Math.floor((pool + today) / daysLeft(now, p)) - today;
 }
 

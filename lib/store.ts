@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { periodFor, previousPeriod, savingsEnvelope, type Period } from "./money";
-import { createSeed } from "./seed";
+import { createSeed, seedExpired } from "./seed";
 import type { Adjustment, Envelope, Goal, KantongState, Mode, Subscription, Transaction } from "./types";
 
 /**
@@ -31,7 +31,8 @@ function read(m: Mode): KantongState | null {
   try {
     const raw = localStorage.getItem(slotKey(m));
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return isState(parsed) ? parsed : null;
+    if (!isState(parsed)) return null;
+    return m === "demo" && seedExpired(parsed.createdAt, new Date()) ? null : parsed;
   } catch {
     return null;
   }
@@ -282,6 +283,12 @@ export const actions = {
   },
   startPersonal(next: KantongState) {
     set(next);
+    // Ask the browser not to evict this data when storage runs low. Best effort.
+    void navigator.storage?.persist?.().catch(() => {});
+  },
+  /** Replaces the current personal data with a backup. */
+  restore(next: KantongState): Undo {
+    return commit(() => next);
   },
   /** Switches to a slot. Demo data is created fresh when missing; returns false if there is no personal data. */
   switchMode(mode: Mode): boolean {

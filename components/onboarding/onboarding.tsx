@@ -8,7 +8,7 @@ import { useState, type CSSProperties } from "react";
 import { AmountField, FieldLabel, Stepper, TextField } from "@/components/ui/form";
 import { CategoryIcon, Ico, colorVar } from "@/components/ui/icon";
 import { Button, PushBar, cx } from "@/components/ui/primitives";
-import { formatDigits, formatRp } from "@/lib/money";
+import { daysBetween, daysLeft, formatDigits, formatRp, periodFor } from "@/lib/money";
 import { createPersonal, suggestBudgets, TEMPLATES, type EnvelopeTemplate } from "@/lib/setup";
 import { actions, useHasPersonal } from "@/lib/store";
 import type { Envelope } from "@/lib/types";
@@ -25,6 +25,13 @@ export function Onboarding() {
   const [payday, setPayday] = useState(1);
   const [picked, setPicked] = useState<string[]>(TEMPLATES.filter((t) => t.on).map((t) => t.id));
   const [budgets, setBudgets] = useState<Record<string, number>>({});
+  /** Set when leaving step 1, so nothing on this page depends on the clock while it is prerendered. */
+  const [today, setToday] = useState<Date | null>(null);
+  const [remainingNow, setRemainingNow] = useState(0);
+
+  // Starting mid-period means part of the money is already gone; without this the daily number is far too high.
+  const period = today && periodFor(today, payday);
+  const midPeriod = !!today && !!period && daysBetween(period.start, today) > 0;
 
   const selected = TEMPLATES.filter((t) => picked.includes(t.id));
   const allocated = selected.reduce((s, t) => s + (budgets[t.id] ?? 0), 0);
@@ -33,21 +40,23 @@ export function Onboarding() {
   const autoSplit = () => setBudgets(suggestBudgets(income, selected));
   const toggle = (t: EnvelopeTemplate) => setPicked((p) => (p.includes(t.id) ? p.filter((x) => x !== t.id) : [...p, t.id]));
 
-  const canNext = [name.trim().length > 0, income >= 10_000, selected.length > 0 && selected.some((t) => t.kind === "harian"), remaining === 0][step];
+  const incomeOk = income >= 10_000 && (!midPeriod || (remainingNow > 0 && remainingNow <= income));
+  const canNext = [name.trim().length > 0, incomeOk, selected.length > 0 && selected.some((t) => t.kind === "harian"), remaining === 0][step];
   const hint = [
     "Isi nama dulu.",
-    "Isi uang bulanan minimal Rp10.000.",
+    income < 10_000 ? "Isi uang bulanan minimal Rp10.000." : remainingNow > income ? "Sisa uang tidak bisa lebih besar dari uang bulanan." : "Isi sisa uangmu sekarang.",
     "Pilih minimal satu amplop jajan harian.",
     remaining > 0 ? `Masih ada ${formatRp(remaining)} yang belum dibagi.` : `Pembagian lebih ${formatRp(-remaining)} dari uang bulanan.`,
   ][step];
 
   const next = () => {
     if (!canNext) return;
+    if (step === 0) setToday(new Date());
     if (step === 2) autoSplit();
     if (step < 3) return setStep(step + 1);
     const now = new Date();
     const envelopes: Envelope[] = selected.map((t) => ({ id: t.id, name: t.name, icon: t.icon, color: t.color, kind: t.kind, budget: budgets[t.id] ?? 0 }));
-    actions.startPersonal(createPersonal({ name, payday, envelopes, now }));
+    actions.startPersonal(createPersonal({ name, payday, envelopes, now, remaining: midPeriod ? remainingNow : undefined }));
     router.replace("/beranda");
   };
 
@@ -96,7 +105,16 @@ export function Onboarding() {
                 <p className="mt-2 text-[15px] leading-relaxed text-ink-2">Uang saku, kiriman, atau gaji yang kamu terima setiap bulan. Pemasukan tambahan bisa dicatat nanti.</p>
                 <AmountField label="Uang bulanan" value={income} onChange={setIncome} autoFocus />
                 <Stepper label="Diterima setiap tanggal" value={payday} onChange={setPayday} min={1} max={31} format={(v) => `Tanggal ${v}`} />
-                <p className="mt-3 text-[12.5px] leading-relaxed text-ink-3">Periode anggaran berjalan dari tanggal ini sampai sehari sebelum kiriman berikutnya.</p>
+                {midPeriod ? (
+                  <>
+                    <AmountField label="Sisa uangmu sekarang" value={remainingNow} onChange={setRemainingNow} size="md" />
+                    <p className="mt-3 text-[12.5px] leading-relaxed text-ink-3">
+                      Masih {daysLeft(today, period)} hari sampai kiriman berikutnya. Kantong menghitung jatah harianmu dari sisa ini, lalu mulai penuh lagi di periode depan.
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-3 text-[12.5px] leading-relaxed text-ink-3">Periode anggaran berjalan dari tanggal ini sampai sehari sebelum kiriman berikutnya.</p>
+                )}
               </>
             )}
 

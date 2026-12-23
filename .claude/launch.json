@@ -4,13 +4,34 @@
     {
       "name": "kantong",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev", "--port", "3000"],
+      "runtimeArgs": [
+        "dev",
+        "--port",
+        "3000"
+      ],
       "port": 3000
+    },
+    {
+      "name": "kantong-produksi",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "start",
+        "--port",
+        "3100"
+      ],
+      "port": 3100
     },
     {
       "name": "mockup",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--yes", "http-server@14.1.1", "mockup", "-p", "4173", "-c-1"],
+      "runtimeArgs": [
+        "--yes",
+        "http-server@14.1.1",
+        "mockup",
+        "-p",
+        "4173",
+        "-c-1"
+      ],
       "port": 4173
     }
   ]

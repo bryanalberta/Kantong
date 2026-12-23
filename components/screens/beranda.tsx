@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, ChevronRight, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { EnvelopeCard, EnvelopeStack } from "@/components/amplop/envelope";
 import { useUI } from "@/components/app/ui-provider";
 import { Ico } from "@/components/ui/icon";
@@ -22,7 +23,7 @@ import {
   savingsEnvelope,
   txInPeriod,
 } from "@/lib/money";
-import { actions, useKantong } from "@/lib/store";
+import { actions, useHasPersonal, useKantong } from "@/lib/store";
 import { computeReminders } from "@/lib/reminders";
 import { upcomingBills } from "@/lib/subscriptions";
 import { AnimatedMoney } from "./animated-money";
@@ -31,6 +32,8 @@ import { EntryRow, entriesIn } from "./tx-list";
 
 export function BerandaScreen() {
   const view = useKantong();
+  const router = useRouter();
+  const hasPersonal = useHasPersonal();
   const { bump, openSheet, showToast } = useUI();
   if (!view) return <ScreenSkeleton />;
   const { state, now, period, prevPeriod } = view;
@@ -63,8 +66,8 @@ export function BerandaScreen() {
       {state.mode === "demo" && (
         <div className="mb-5 flex items-center justify-between gap-3 rounded-md bg-surface-2 py-2 pl-3.5 pr-2 text-[13px] font-medium text-ink-2">
           <span>Kamu sedang melihat data contoh.</span>
-          <button type="button" onClick={() => openSheet({ type: "profil" })} className="h-8 flex-none rounded-[10px] bg-surface px-3 font-semibold text-ink shadow-soft">
-            Mulai pakai sendiri
+          <button type="button" onClick={() => (hasPersonal ? actions.switchMode("pribadi") : router.push("/mulai"))} className="h-8 flex-none rounded-[10px] bg-surface px-3 font-semibold text-ink shadow-soft">
+            {hasPersonal ? "Buka data pribadi" : "Mulai pakai sendiri"}
           </button>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarClock, ChartColumn, PiggyBank, Smartphone, Sparkles, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, ChartColumn, Mail, PiggyBank, Smartphone, Sparkles, Wallet, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { EnvelopeCard, EnvelopeStack } from "@/components/amplop/envelope";
 import { LandingCta } from "@/components/landing/cta";
@@ -39,7 +39,7 @@ export default function Landing() {
       <header className="mx-auto flex max-w-[1120px] items-center justify-between px-5 py-5 sm:px-8">
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-[11px] bg-merah text-white">
-            <Ico icon={Wallet} size={20} />
+            <Ico icon={Mail} size={20} />
           </span>
           <span className="text-lg font-extrabold tracking-[-0.03em]">Kantong</span>
         </div>

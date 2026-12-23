@@ -5,7 +5,7 @@ Baca dulu sebelum menulis kode:
 - `docs/DESIGN.md` — warna, tipografi, bentuk, gerak, dan daftar yang dilarang.
 - `mockup/index.html` — referensi visual dan interaksi yang sudah disetujui. Bila ragu, samakan dengan mockup.
 
-## Status (14 Nov 2026)
+## Status (23 Des 2026)
 Selesai, semua local-first (localStorage):
 - Langkah 1–3, 5–7: landing page (`/`), onboarding (`/mulai`), semua layar, Wrapped.
 - Kelola amplop (tambah/ubah/hapus = arsip), edit/hapus transaksi, pilih tanggal (7 hari terakhir),
@@ -17,7 +17,11 @@ Selesai, semua local-first (localStorage):
 - Supabase (langkah 4): skema + RLS di `supabase/migrations`, login Google/link email di `/masuk`,
   sinkron dua arah slot pribadi (`lib/sync/`). Aktif hanya bila `.env.local` diisi; lihat
   `docs/SUPABASE.md`. Tanpa kunci, aplikasi tetap local-first.
-Belum: push terjadwal saat aplikasi tertutup (butuh server function), cache offline.
+- Saldo awal bila mulai di tengah periode (`splitRemaining` di `lib/setup.ts`), disimpan sebagai penyesuaian
+  `pindah` tanpa pasangan. Cadangan file (`lib/backup.ts`). Data demo dibuat ulang setelah 3 hari.
+- Cache offline di `public/sw.js`, hanya aktif di produksi (`/sw.js?offline`). Bila mengubah isi file itu,
+  naikkan nama `CACHE`.
+Belum: push terjadwal saat aplikasi tertutup (butuh server function).
 
 Aturan sinkron: perubahan data pribadi harus lewat `actions` di `lib/store.ts` supaya terkirim.
 Bila menambah field ke `lib/types.ts`, perbarui juga migrasi baru di `supabase/migrations`,
@@ -69,6 +73,7 @@ Jangan membuat varian baru per layar; tambahkan prop ke komponen yang ada.
 2. Format tampilan: `Rp42.500` (locale `id-ID`). Shortcut keypad: `10rb`, `15rb`, `25rb`.
 3. Semua copy UI dalam Bahasa Indonesia, sentence case, kata "kamu". Tombol menyebut hasilnya.
 4. Warna amplop hanya dari token pecahan Rupiah di DESIGN.md. Merah khusus aksi catat.
+   Teks merah/hijau memakai `text-merah`/`text-hijau` (lebih terang di mode gelap); latar tetap `bg-*`.
    Font: Plus Jakarta Sans (next/font/google). Ikon: Lucide dengan `strokeWidth={1.7}`.
 5. Jangan menambahkan gradient dekoratif, glassmorphism, emoji ikon, label ALL CAPS, atau `→` di tombol.
 6. Setiap fitur: mobile-first (390px), dark mode, fokus keyboard terlihat, `prefers-reduced-motion`.

@@ -1,4 +1,4 @@
-import type { ColorKey, Envelope, EnvelopeKind, IconKey, KantongState } from "./types";
+import type { Adjustment, ColorKey, Envelope, EnvelopeKind, IconKey, KantongState } from "./types";
 
 /** Starting envelopes offered during onboarding, with a suggested share of income. */
 export interface EnvelopeTemplate {
@@ -43,14 +43,40 @@ export function suggestBudgets(income: number, selected: EnvelopeTemplate[]): Re
   return out;
 }
 
-export function createPersonal(input: { name: string; payday: number; envelopes: Envelope[]; now: Date }): KantongState {
+/**
+ * Splits the money someone actually has left over their envelopes, for people who start mid-period.
+ * Returns the amount per envelope id; the amounts always add up to `remaining`.
+ */
+export function splitRemaining(remaining: number, envelopes: Envelope[]): Record<string, number> {
+  const total = envelopes.reduce((s, e) => s + e.budget, 0) || 1;
+  const out: Record<string, number> = {};
+  for (const e of envelopes) out[e.id] = Math.floor((e.budget * remaining) / total);
+  const largest = envelopes.reduce((a, b) => (b.budget > a.budget ? b : a), envelopes[0]);
+  if (largest) out[largest.id] += remaining - Object.values(out).reduce((s, v) => s + v, 0);
+  return out;
+}
+
+/**
+ * Opening balance: lowers this period's budgets to the money that is really left. Next period starts
+ * with the full budgets again. Stored as unpaired "pindah" rows, so no new kind is needed in the database.
+ */
+function openingAdjustments(remaining: number, envelopes: Envelope[], now: Date): Adjustment[] {
+  const have = splitRemaining(remaining, envelopes);
+  return envelopes
+    .filter((e) => e.budget > have[e.id])
+    .map((e) => ({ id: `adj-awal-${e.id}`, envelopeId: e.id, amount: have[e.id] - e.budget, kind: "pindah", note: "Terpakai sebelum mulai", at: now.toISOString() }));
+}
+
+export function createPersonal(input: { name: string; payday: number; envelopes: Envelope[]; now: Date; remaining?: number }): KantongState {
+  const total = input.envelopes.reduce((s, e) => s + e.budget, 0);
+  const { remaining = total } = input;
   return {
     version: 2,
     mode: "pribadi",
     profile: { name: input.name.trim() || "Kamu", payday: input.payday },
     envelopes: input.envelopes,
     transactions: [],
-    adjustments: [],
+    adjustments: remaining < total ? openingAdjustments(remaining, input.envelopes, input.now) : [],
     subscriptions: [],
     goals: [],
     closedPeriods: [],

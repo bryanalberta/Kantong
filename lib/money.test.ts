@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { budgetIn, daysLeft, formatRp, formatShort, leftoverIn, monthsUntil, periodFor, periodKey, previousPeriod, safeToday, shiftPeriod } from "./money";
-import { suggestBudgets, TEMPLATES } from "./setup";
+import { seedExpired } from "./seed";
+import { createPersonal, splitRemaining, suggestBudgets, TEMPLATES } from "./setup";
 import type { KantongState } from "./types";
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h);
@@ -163,5 +164,44 @@ describe("suggestBudgets", () => {
     const out = suggestBudgets(3_000_000, picked);
     expect(Object.values(out).reduce((a, b) => a + b, 0)).toBe(3_000_000);
     expect(out.makan).toBe(1_200_000);
+  });
+});
+
+describe("starting mid-period", () => {
+  const now = at(2026, 12, 23);
+  const envelopes = state().envelopes; // 1.000.000 per month
+
+  it("splits what is left without losing a rupiah", () => {
+    for (const left of [1, 333_333, 999_999]) {
+      expect(Object.values(splitRemaining(left, envelopes)).reduce((a, b) => a + b, 0)).toBe(left);
+    }
+  });
+
+  it("bases the daily number on the money that is left, then returns to full budgets", () => {
+    const s = createPersonal({ name: "Uji", payday: 1, envelopes, now, remaining: 300_000 });
+    const p = periodFor(now, 1);
+    expect(envelopes.reduce((sum, e) => sum + budgetIn(s, e, p), 0)).toBe(300_000);
+    expect(safeToday(s, now)).toBe(30_000); // 270.000 daily money over 9 days
+    expect(safeToday(s, at(2027, 1, 1))).toBe(Math.floor(900_000 / 31));
+  });
+
+  it("adds nothing when the money is still untouched", () => {
+    expect(createPersonal({ name: "Uji", payday: 1, envelopes, now, remaining: 1_000_000 }).adjustments).toEqual([]);
+  });
+});
+
+describe("deleted envelopes and stale samples", () => {
+  it("ignores today's spending from a deleted envelope", () => {
+    const now = at(2026, 11, 30);
+    const s = state({ transactions: [tx("transport", 100_000, now)] });
+    s.envelopes[1].archived = true;
+    expect(safeToday(s, now)).toBe(600_000);
+  });
+
+  it("renews the demo after three days or in a new month", () => {
+    const made = at(2026, 11, 28).toISOString();
+    expect(seedExpired(made, at(2026, 11, 30))).toBe(false);
+    expect(seedExpired(made, at(2026, 12, 1))).toBe(true);
+    expect(seedExpired(at(2026, 11, 14).toISOString(), at(2026, 11, 17))).toBe(true);
   });
 });

@@ -1,15 +1,75 @@
 "use client";
 
-import { ArrowLeftRight, LogIn, RotateCcw, Sparkles, Trash2, UserRound } from "lucide-react";
+import { ArrowLeftRight, Download, LogIn, RotateCcw, Sparkles, Trash2, Upload, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useUI } from "@/components/app/ui-provider";
-import { ConfirmButton, FieldLabel, Stepper, TextField } from "@/components/ui/form";
+import { ConfirmButton, FieldError, FieldLabel, Stepper, TextField } from "@/components/ui/form";
 import { Button, Segmented } from "@/components/ui/primitives";
+import { backupJson, backupName, parseBackup } from "@/lib/backup";
 import { baseIncome, formatRp } from "@/lib/money";
 import { actions, useHasPersonal, type KantongView } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase";
 import { AccountSection } from "./sync-sheets";
+
+/** Save personal data to a file, or bring it back from one. */
+function BackupSection({ view }: { view: KantongView }) {
+  const { state } = view;
+  const { closeSheet, showToast } = useUI();
+  const picker = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const personal = state.mode === "pribadi";
+
+  const download = () => {
+    const now = new Date();
+    const url = URL.createObjectURL(new Blob([backupJson(state, now)], { type: "application/json" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: backupName(now) });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Cadangan diunduh");
+  };
+
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    const next = parseBackup(await file.text());
+    if (!next) return setError("File ini bukan cadangan Kantong yang utuh. Data kamu tidak diubah.");
+    const undo = actions.restore(next);
+    closeSheet();
+    showToast(`Cadangan dipulihkan, ${next.transactions.length} transaksi`, personal ? undo : undefined);
+  };
+
+  return (
+    <>
+      <FieldLabel>Cadangan</FieldLabel>
+      <p className="mb-3 text-[13.5px] leading-relaxed text-ink-2">
+        {personal ? "Simpan salinan datamu sebagai file. Berguna sebelum ganti HP atau membersihkan browser." : "Punya file cadangan Kantong dari perangkat lain? Pulihkan di sini."}
+      </p>
+      <div className={personal ? "grid grid-cols-2 gap-2.5" : "grid"}>
+        {personal && (
+          <Button variant="line" icon={Download} onClick={download}>
+            Unduh
+          </Button>
+        )}
+        <Button variant="line" icon={Upload} onClick={() => picker.current?.click()}>
+          Pulihkan
+        </Button>
+      </div>
+      <input
+        ref={picker}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        aria-label="Pilih file cadangan"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          void restore(file);
+        }}
+      />
+      {error && <FieldError>{error}</FieldError>}
+    </>
+  );
+}
 
 type Theme = "light" | "dark" | "system";
 function readTheme(): Theme {
@@ -77,6 +137,7 @@ export function ProfileSheet({ view }: { view: KantongView }) {
       )}
 
       {!demo && <AccountSection />}
+      {(!demo || !hasPersonal) && <BackupSection view={view} />}
 
       <FieldLabel>Tema</FieldLabel>
       <Segmented<Theme>

@@ -9,7 +9,13 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+/** Public address for link previews. Vercel fills this in at build time. */
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(site),
+  openGraph: { type: "website", siteName: "Kantong", locale: "id_ID" },
+  twitter: { card: "summary_large_image" },
   title: "Kantong",
   description: "Keuangan pribadi dengan sistem amplop: lihat berapa yang aman dipakai hari ini.",
   applicationName: "Kantong",

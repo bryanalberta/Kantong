@@ -42,7 +42,9 @@ export function summarize(state: KantongState, p: Period): WrappedSummary | null
   const total = txs.filter((t) => spendable.has(t.envelopeId)).reduce((s, t) => s + t.amount, 0);
   const income = baseIncome(state) + extraIncomeIn(state, p);
   const saving = state.envelopes.filter((e) => e.kind === "tabungan" && !e.archived).reduce((s, e) => s + e.budget, 0);
-  const left = income - saving - total;
+  // Moves between envelopes cancel out; what remains is money already spent before starting Kantong.
+  const opening = state.adjustments.filter((a) => a.kind === "pindah" && inPeriod(a.at, p)).reduce((s, a) => s + a.amount, 0);
+  const left = income + opening - saving - total;
 
   // first envelope to run out
   let firstEmpty: WrappedSummary["firstEmpty"] = null;

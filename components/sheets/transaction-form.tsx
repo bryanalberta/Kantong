@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Delete, PencilLine, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MiniEnvelope } from "@/components/amplop/envelope";
 import { useUI } from "@/components/app/ui-provider";
 import { ConfirmButton, FieldError, FieldLabel, OptionRow } from "@/components/ui/form";
@@ -32,7 +32,7 @@ export function TransactionForm({
   incomeId?: string;
 }) {
   const { state, now, period } = view;
-  const { closeSheet, showToast, bumpEnvelope, setFreshTx } = useUI();
+  const { sheet, closeSheet, showToast, bumpEnvelope, setFreshTx } = useUI();
   const editingTx = txId ? state.transactions.find((t) => t.id === txId) : undefined;
   const editingIncome = incomeId ? state.adjustments.find((a) => a.id === incomeId) : undefined;
   const editing = !!(editingTx || editingIncome);
@@ -108,6 +108,25 @@ export function TransactionForm({
       showToast("Pemasukan dihapus", undo);
     }
   };
+
+  // On a computer the keypad also follows the physical keyboard, unless a field or button has focus.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!sheet || (e.repeat && e.key === "Enter") || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement;
+      if (el.closest("input, select, textarea")) {
+        if (e.key === "Enter") save();
+        return;
+      }
+      if (/^\d$/.test(e.key)) press(e.key as (typeof KEYS)[number]);
+      else if (e.key === "Backspace") press("del");
+      else if (e.key === "Enter" && !el.closest("button, a")) save();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const quick = kind === "keluar" ? [10_000, 15_000, 25_000] : [50_000, 100_000, 250_000];
 

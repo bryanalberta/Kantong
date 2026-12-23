@@ -2,14 +2,37 @@
 
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Ico } from "./icon";
 
 /** Floating bottom sheet: inset 8px, radius 40, grab handle, title + close. */
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDivElement>(null);
+
+  // Move focus into the sheet when it opens and back to where it was when it closes.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const before = document.activeElement as HTMLElement | null;
+    if (!dialog.current?.contains(before)) dialog.current?.focus({ preventScroll: true });
+    return () => {
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      if (e.key !== "Tab" || !dialog.current) return;
+      const items = [...dialog.current.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input, select, textarea")];
+      const first = items[0];
+      const last = items[items.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === dialog.current)) last?.focus();
+      else if (!e.shiftKey && (at === last || !dialog.current.contains(at))) first?.focus();
+      else return;
+      e.preventDefault();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
@@ -28,10 +51,12 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
               onClick={onClose}
             />
             <motion.div
+              ref={dialog}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
               aria-label={title}
-              className="pointer-events-auto absolute inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+8px)] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[40px] bg-surface px-5 pb-[22px] pt-2.5 shadow-[0_-10px_40px_-20px_rgb(0_0_0/0.4)] no-scrollbar"
+              className="pointer-events-auto absolute inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+8px)] max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain rounded-[40px] outline-none bg-surface px-5 pb-[22px] pt-2.5 shadow-[0_-10px_40px_-20px_rgb(0_0_0/0.4)] no-scrollbar"
               initial={{ y: "110%" }}
               animate={{ y: 0 }}
               exit={{ y: "110%" }}

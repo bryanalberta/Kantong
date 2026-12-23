@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useUI, type SheetState } from "@/components/app/ui-provider";
 import { Sheet } from "@/components/ui/sheet";
 import { useKantong, type KantongView } from "@/lib/store";
@@ -69,6 +69,12 @@ function Body({ s, view }: { s: Open; view: KantongView }) {
   }
 }
 
+/** Ignores taps while the sheet is closing, so a quick double tap on "Simpan" never saves twice. */
+function WhileOpen({ children }: { children: ReactNode }) {
+  const { sheet } = useUI();
+  return <div inert={!sheet}>{children}</div>;
+}
+
 /** The single host for every bottom sheet in the app. */
 export function Sheets() {
   const view = useKantong();
@@ -80,9 +86,9 @@ export function Sheets() {
   return (
     <Sheet open={!!sheet && !!view} title={shown && view ? title(shown.s, view) : ""} onClose={closeSheet}>
       {shown && view && (
-        <div key={shown.n}>
+        <WhileOpen key={shown.n}>
           <Body s={shown.s} view={view} />
-        </div>
+        </WhileOpen>
       )}
     </Sheet>
   );

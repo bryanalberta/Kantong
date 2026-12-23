@@ -26,6 +26,9 @@ function explain(message: string): string {
   return "Gagal masuk. Coba minta link baru.";
 }
 
+/** Seconds to wait before another link can be requested; matches Supabase's per-address limit. */
+const COOLDOWN = 60;
+
 export function SignIn() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -33,6 +36,13 @@ export function SignIn() {
   const [busy, setBusy] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState("");
   const [googleOn, setGoogleOn] = useState(false);
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   const arrivedWithCode = useArrivedWithCode();
   const [exchangeDone, setExchangeDone] = useState(false);
@@ -82,13 +92,20 @@ export function SignIn() {
 
   const sendLink = async () => {
     const sb = getSupabase();
-    if (!sb) return;
+    if (!sb || wait > 0) return;
     if (!EMAIL.test(email.trim())) return setError("Alamat email belum benar.");
     setBusy("email");
     setError("");
     const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: authRedirect(), shouldCreateUser: true } });
     setBusy(null);
-    if (e) return setError(e.status === 429 ? "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi." : "Link belum terkirim. Periksa alamat email lalu coba lagi.");
+    if (e) {
+      // Supabase answers with a status; no status means the request never arrived.
+      if (!e.status) return setError("Layanan akun sedang tidak bisa dihubungi. Datamu tetap aman di perangkat ini, coba lagi nanti.");
+      if (e.status !== 429) return setError("Link belum terkirim. Periksa alamat email lalu coba lagi.");
+      setWait(COOLDOWN);
+      return setError("Batas pengiriman email sudah tercapai. Coba lagi nanti, paling lama sekitar satu jam.");
+    }
+    setWait(COOLDOWN);
     setSent(email.trim());
   };
 
@@ -138,7 +155,7 @@ export function SignIn() {
             </span>
             <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-[-0.035em]">Cek email kamu</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-              Kami mengirim link masuk ke <b className="font-semibold text-ink">{sent}</b>. Buka link itu di perangkat ini untuk masuk. Link berlaku satu jam.
+              Kami mengirim link masuk ke <b className="font-semibold text-ink">{sent}</b>. Buka link itu di browser yang sama untuk masuk. Link berlaku satu jam.
             </p>
             <Button variant="line" className="mt-6" onClick={() => setSent(null)}>
               Pakai email lain
@@ -186,8 +203,8 @@ export function SignIn() {
                   setError("");
                 }} placeholder="nama@email.com" icon={Mail} maxLength={120} />
               <FieldError>{error}</FieldError>
-              <Button type="submit" disabled={!!busy}>
-                {busy === "email" ? "Mengirim link…" : "Kirim link masuk"}
+              <Button type="submit" disabled={!!busy || wait > 0}>
+                {busy === "email" ? "Mengirim link…" : wait > 0 ? `Kirim lagi dalam ${wait} detik` : "Kirim link masuk"}
               </Button>
             </form>
             <p className="mt-4 text-center text-xs leading-relaxed text-ink-3">Data di mode demo tidak ikut disimpan ke akun.</p>

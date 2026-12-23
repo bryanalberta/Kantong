@@ -22,7 +22,7 @@ export function FieldLabel({ children, htmlFor, aside }: { children: ReactNode; 
 
 export function FieldError({ children }: { children?: ReactNode }) {
   return (
-    <div role="alert" className="mt-2 min-h-[18px] text-[13px] font-semibold text-merah">
+    <div role="alert" className="mb-2 mt-2 min-h-[18px] text-[13px] font-semibold leading-normal text-merah">
       {children}
     </div>
   );
@@ -116,6 +116,7 @@ export function AmountField({
   );
 }
 
+/** Minus/plus stepper. The value in the middle is a native select, so far-away values take one pick instead of many taps. */
 export function Stepper({
   label,
   value,
@@ -131,16 +132,26 @@ export function Stepper({
   max: number;
   format?: (v: number) => string;
 }) {
+  const id = useId();
   return (
     <div>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="flex h-12 items-center justify-between rounded-md bg-surface-2 px-1.5">
         <button type="button" aria-label="Kurangi" disabled={value <= min} onClick={() => onChange(value - 1)} className="grid size-9 place-items-center rounded-[11px] bg-surface shadow-soft disabled:opacity-40">
           <Ico icon={Minus} size={18} />
         </button>
-        <output className="tnum text-[15px] font-bold" aria-live="polite">
-          {format(value)}
-        </output>
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="tnum h-9 min-w-0 flex-1 cursor-pointer appearance-none rounded-[11px] bg-transparent text-center text-[15px] font-bold [text-align-last:center]"
+        >
+          {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((v) => (
+            <option key={v} value={v} className="bg-surface text-ink">
+              {format(v)}
+            </option>
+          ))}
+        </select>
         <button type="button" aria-label="Tambah" disabled={value >= max} onClick={() => onChange(value + 1)} className="grid size-9 place-items-center rounded-[11px] bg-surface shadow-soft disabled:opacity-40">
           <Ico icon={Plus} size={18} />
         </button>

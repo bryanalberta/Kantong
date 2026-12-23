@@ -10,7 +10,7 @@
   --surface-2: #eef0ec;
   --ink: #0f1420;
   --ink-2: #565e6e;
-  --ink-3: #8c93a1;
+  --ink-3: #666d7b;
   --line: #e2e5e7;
 
   --merah: #b3282f;
@@ -19,6 +19,9 @@
   --ungu: #5b3f86;
   --cokelat: #85592f;
   --abu: #5d6571;
+  /* Red and green as text; lighter in dark mode so they stay readable. */
+  --merah-text: var(--merah);
+  --hijau-text: var(--hijau);
 
   --nav: #0f1420;
   --nav-ink: #9aa2b1;
@@ -35,7 +38,7 @@
   --surface-2: #1d2330;
   --ink: #edeff3;
   --ink-2: #a3aab8;
-  --ink-3: #6e7687;
+  --ink-3: #8d95a5;
   --line: #262d3b;
   --merah: #c23b42;
   --biru: #3463a6;
@@ -43,6 +46,8 @@
   --ungu: #6c509b;
   --cokelat: #946639;
   --abu: #687180;
+  --merah-text: #ee8085;
+  --hijau-text: #62bd97;
   --nav: #1c2230;
   --nav-ink: #8c94a4;
   --shadow-1: none;
@@ -58,7 +63,7 @@
     --surface-2: #1d2330;
     --ink: #edeff3;
     --ink-2: #a3aab8;
-    --ink-3: #6e7687;
+    --ink-3: #8d95a5;
     --line: #262d3b;
     --merah: #c23b42;
     --biru: #3463a6;
@@ -66,6 +71,8 @@
     --ungu: #6c509b;
     --cokelat: #946639;
     --abu: #687180;
+    --merah-text: #ee8085;
+    --hijau-text: #62bd97;
     --nav: #1c2230;
     --nav-ink: #8c94a4;
     --shadow-1: none;
@@ -89,6 +96,8 @@
   --color-ungu: var(--ungu);
   --color-cokelat: var(--cokelat);
   --color-abu: var(--abu);
+  --text-color-merah: var(--merah-text);
+  --text-color-hijau: var(--hijau-text);
   --color-nav: var(--nav);
   --color-nav-ink: var(--nav-ink);
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
